@@ -1,3 +1,6 @@
+// events.js: the event calendar. Teachers, and students they give access to, can add events.
+
+// Kinds of event, month names and weekday codes (WEEKDAYS is also used by other pages).
 const EVENT_KINDS = ["Event", "Club Day", "Holiday"];
 const MONTH_NAMES = [
     "January", "February", "March", "April", "May", "June",
@@ -5,14 +8,17 @@ const MONTH_NAMES = [
 ];
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
+// The month on screen, and whether this user may add events.
 let calYear = 0;
 let calMonth = 0;
 let canManageEvents = false;
 
+// Two-digit number, e.g. 7 becomes "07".
 function pad(number) {
     return String(number).padStart(2, "0");
 }
 
+// CSS class for an event kind (sets its colour).
 function kindClass(kind) {
     if (kind === "Club Day") {
         return "club";
@@ -20,6 +26,7 @@ function kindClass(kind) {
     return kind === "Holiday" ? "holiday" : "";
 }
 
+// Time text for an event, or "All day".
 function eventTime(item) {
     if (!item.start_time) {
         return "All day";
@@ -27,6 +34,7 @@ function eventTime(item) {
     return shortTime(item.start_time) + (item.end_time ? " to " + shortTime(item.end_time) : "");
 }
 
+// Draws the calendar page: month grid, event list, and the add-event and access forms when allowed.
 async function renderCalendar() {
     const content = document.getElementById("main-content");
     const teacher = currentRole === "teacher";
@@ -118,6 +126,7 @@ async function renderCalendar() {
     loadMonthEvents();
 }
 
+// Goes to the previous (-1) or next (+1) month.
 function moveMonth(step) {
     calMonth += step;
 
@@ -132,6 +141,7 @@ function moveMonth(step) {
     loadMonthEvents();
 }
 
+// Loads the events of the month on screen and draws them.
 async function loadMonthEvents() {
     const lastDay = new Date(calYear, calMonth + 1, 0).getDate();
     const first = calYear + "-" + pad(calMonth + 1) + "-01";
@@ -156,6 +166,7 @@ async function loadMonthEvents() {
     drawEventList(data);
 }
 
+// Draws the month grid, with each day's events as small coloured chips and today highlighted.
 function drawGrid(events, lastDay) {
     const offset = new Date(calYear, calMonth, 1).getDay();
     const today = new Date().toLocaleDateString("en-CA");
@@ -179,6 +190,7 @@ function drawGrid(events, lastDay) {
     document.getElementById("cal-grid").innerHTML = `<div class="cal-grid">${cells}</div>`;
 }
 
+// Lists the month's events under the grid.
 function drawEventList(events) {
     const filter = document.getElementById("ev-filter").value;
     const shown = filter ? events.filter(function (e) { return e.kind === filter; }) : events;
@@ -203,6 +215,7 @@ function drawEventList(events) {
         buildTable(canManageEvents ? headers.concat([""]) : headers, rows);
 }
 
+// Adds an event from the form.
 async function addEvent(event) {
     event.preventDefault();
 
@@ -266,6 +279,7 @@ async function addEvent(event) {
     loadMonthEvents();
 }
 
+// Teacher: lets a student add events (grant_event_access database function).
 async function grantAccess(event) {
     event.preventDefault();
 
@@ -283,6 +297,7 @@ async function grantAccess(event) {
     loadDelegates();
 }
 
+// Teacher: lists students who may add events.
 async function loadDelegates() {
     const list = document.getElementById("delegate-list");
     const { data, error } = await supabaseClient.rpc("event_manager_list");
@@ -305,6 +320,7 @@ async function loadDelegates() {
     list.innerHTML = buildTable(["Name", "Role", ""], rows);
 }
 
+// Draws the next few events into an element (used by the dashboard).
 async function loadUpcomingEvents(targetId) {
     const box = document.getElementById(targetId);
     const today = new Date().toLocaleDateString("en-CA");
@@ -337,6 +353,7 @@ async function loadUpcomingEvents(targetId) {
     box.innerHTML = buildTable(["Date", "Time", "Event", "Type", "Room"], rows);
 }
 
+// Remove an event (data-evdel) or take back a student's access (data-evrevoke).
 document.addEventListener("click", async function (event) {
     const remove = event.target.closest("[data-evdel]");
 

@@ -1,14 +1,23 @@
+// reports.js: Reports and Suggestions. Students send private reports (optionally anonymous, with a photo);
+// teachers review them in an inbox, set a status and leave a note. A student can later choose to share
+// their name on an anonymous report (this cannot be undone).
+
+// Signed photo links for reports on screen, by storage path.
 let reportUrls = {};
 
+// Kinds of submission and the statuses a teacher can set.
 const REPORT_KINDS = ["Report", "Bullying", "Suggestion"];
 const REPORT_STATUS = ["New", "In review", "Resolved", "Dismissed"];
 
+// Teacher inbox: all loaded reports, filtered on screen without reloading.
 let reportCache = [];
 
+// CSS class for a status, e.g. "In review" becomes "in-review".
 function statusClass(status) {
     return status.toLowerCase().replace(" ", "-");
 }
 
+// Teachers get the inbox, students get the form and their own submissions.
 function renderReports() {
     if (currentRole === "teacher") {
         renderReportInbox();
@@ -17,6 +26,10 @@ function renderReports() {
     }
 }
 
+// ======================================================================
+// Student side
+// ======================================================================
+// Student page: the report form and a list of their past submissions.
 async function renderReportForm() {
     const content = document.getElementById("main-content");
 
@@ -49,6 +62,7 @@ async function renderReportForm() {
     loadMyReports();
 }
 
+// Sends a report, uploading the photo first when there is one.
 async function sendReport(event) {
     event.preventDefault();
 
@@ -85,6 +99,7 @@ async function sendReport(event) {
     loadMyReports();
 }
 
+// Lists the student's own submissions with their status and the teacher's note.
 async function loadMyReports() {
     const box = document.getElementById("my-reports");
 
@@ -118,6 +133,7 @@ async function loadMyReports() {
     box.innerHTML = buildTable(["Date", "Type", "Title", "Status", "Teacher reply", "Photo", "My name", ""], rows);
 }
 
+// Shows whether the student's name is hidden, shared later, or visible, with a share button for hidden ones.
 function nameCell(row) {
     if (row.is_anonymous) {
         return `<span class="hint">Hidden</span> <button class="ghost" data-share-name="${row.id}">Share my name with staff</button>`;
@@ -130,6 +146,7 @@ function nameCell(row) {
     return `<span class="hint">Visible</span>`;
 }
 
+// Student: share their name on an anonymous report, after confirming.
 document.addEventListener("click", async function (event) {
     const share = event.target.closest("[data-share-name]");
 
@@ -151,6 +168,10 @@ document.addEventListener("click", async function (event) {
     loadMyReports();
 });
 
+// ======================================================================
+// Teacher side
+// ======================================================================
+// Teacher inbox: filters by type and status, then the list of submissions.
 async function renderReportInbox() {
     const content = document.getElementById("main-content");
 
@@ -188,6 +209,7 @@ async function renderReportInbox() {
     drawInbox();
 }
 
+// Draws the inbox cards that match the chosen filters.
 function drawInbox() {
     const kind = document.getElementById("rp-filter").value;
     const status = document.getElementById("rp-status-filter").value;
@@ -240,6 +262,7 @@ function drawInbox() {
     }).join("");
 }
 
+// Teacher: save a report's status and note (data-save-report).
 document.addEventListener("click", async function (event) {
     const save = event.target.closest("[data-save-report]");
 
@@ -269,6 +292,7 @@ document.addEventListener("click", async function (event) {
     }
 });
 
+// Remove a submission after confirming (data-remove-report).
 document.addEventListener("click", async function (event) {
     const btn = event.target.closest("[data-remove-report]");
 

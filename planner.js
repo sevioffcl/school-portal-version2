@@ -1,4 +1,10 @@
+// planner.js: the personal planner panels on the dashboard: to-do list, mini calendar with personal events,
+// upcoming activities, and a cork board of notes. Everything is saved in this browser's localStorage, per user,
+// so it is private and not synced between devices. Also defines safeAttr, which other pages use.
 
+
+// Planner state: to-do filter, the item being edited in each panel, the calendar month and selected day,
+// and school events cached for the month on screen.
 let plannerTodoFilter = "all";
 let plannerEditingTask = null;
 let plannerEditingNote = null;
@@ -9,10 +15,15 @@ let plannerSchoolEvents = [];
 let plannerSchoolMonth = "";
 
 
+// ======================================================================
+// Saving in this browser
+// ======================================================================
+// localStorage key for one list, made unique per signed-in user.
 function plannerKey(name) {
     return name + "-" + currentUserId;
 }
 
+// Reads a saved list; returns [] when nothing is saved or the data is damaged.
 function plannerLoad(name) {
     try {
         const value = JSON.parse(localStorage.getItem(plannerKey(name)));
@@ -22,6 +33,7 @@ function plannerLoad(name) {
     }
 }
 
+// Saves a list. Returns false (and tells the user) when browser storage is full or blocked.
 function plannerSave(name, list) {
     try {
         localStorage.setItem(plannerKey(name), JSON.stringify(list));
@@ -32,30 +44,39 @@ function plannerSave(name, list) {
     }
 }
 
+// ======================================================================
+// Helpers
+// ======================================================================
+// Escapes text for use inside an HTML attribute value. Used across the app.
 function safeAttr(value) {
     return safe(value).replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
 
+// A unique id for a new task, event or note.
 function plannerId() {
     return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 }
 
+// The first day of the month a date falls in.
 function firstOfMonth(date) {
     return new Date(date.getFullYear(), date.getMonth(), 1);
 }
 
+// A date as YYYY-MM-DD in local time.
 function plannerDateString(date) {
     return date.getFullYear() + "-" +
         String(date.getMonth() + 1).padStart(2, "0") + "-" +
         String(date.getDate()).padStart(2, "0");
 }
 
+// YYYY-MM-DD as a readable date.
 function plannerNiceDate(value) {
     const parts = value.split("-").map(Number);
     return new Date(parts[0], parts[1] - 1, parts[2])
         .toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
 }
 
+// True only for a real calendar date in YYYY-MM-DD form (rejects e.g. 2026-02-30).
 function isValidDateString(value) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
         return false;
@@ -65,6 +86,7 @@ function isValidDateString(value) {
     return check.getFullYear() === parts[0] && check.getMonth() === parts[1] - 1 && check.getDate() === parts[2];
 }
 
+// Draws all four planner panels.
 function renderPlanner() {
     renderTodoPanel();
     renderCalendarPanel();
@@ -73,6 +95,10 @@ function renderPlanner() {
 }
 
 
+// ======================================================================
+// To-do list
+// ======================================================================
+// Loads saved tasks, dropping damaged entries and filling in missing fields.
 function loadTasks() {
     let changed = false;
 
@@ -95,6 +121,7 @@ function loadTasks() {
     return tasks;
 }
 
+// Shows the number of unfinished tasks on the dashboard tile.
 function updateTaskStat() {
     const element = document.getElementById("stat-tasks");
     if (element) {
@@ -102,6 +129,7 @@ function updateTaskStat() {
     }
 }
 
+// Draws the to-do panel: add form, filters and the task list.
 function renderTodoPanel() {
     const panel = document.getElementById("dashboard-todo");
     if (!panel) {
@@ -169,6 +197,7 @@ function renderTodoPanel() {
     renderTaskList();
 }
 
+// Handles clicks in the to-do panel: filters, edit, delete, cancel, and ticking tasks done.
 function onTodoClick(event) {
     const filter = event.target.closest("[data-task-filter]");
     const edit = event.target.closest("[data-task-edit]");
@@ -204,6 +233,7 @@ function onTodoClick(event) {
     }
 }
 
+// Adds a task (or saves the one being edited) from the form.
 function addTask() {
     const input = document.getElementById("input-box");
     const deadline = document.getElementById("todo-deadline");
@@ -232,6 +262,7 @@ function addTask() {
     }
 }
 
+// Changes one task (e.g. marks it done) and saves.
 function setTask(id, change) {
     const tasks = loadTasks();
     const task = tasks.find(function (item) { return item.id === id; });
@@ -244,6 +275,7 @@ function setTask(id, change) {
     }
 }
 
+// Draws the tasks for the chosen filter, nearest deadline first.
 function renderTaskList() {
     const list = document.getElementById("todo-list");
     if (!list) {
@@ -318,10 +350,15 @@ function renderTaskList() {
 }
 
 
+// ======================================================================
+// Calendar
+// ======================================================================
+// The user's own saved calendar events.
 function loadPlannerEvents() {
     return plannerLoad("planner-events");
 }
 
+// Draws the calendar panel: mini calendar, the selected day's events and the event form.
 function renderCalendarPanel() {
     const panel = document.getElementById("dashboard-calendar");
     if (!panel) {
@@ -387,6 +424,7 @@ function renderCalendarPanel() {
     drawMiniCalendar();
 }
 
+// Selects a day on the mini calendar.
 function selectPlannerDate(date) {
     plannerSelectedDate = date;
     const parts = date.split("-").map(Number);
@@ -400,6 +438,7 @@ function selectPlannerDate(date) {
     drawMiniCalendar();
 }
 
+// Loads school events for the month on screen once, so they show beside personal events.
 async function loadSchoolEventsForMonth() {
     const key = plannerDateString(plannerMonth).slice(0, 7);
     if (key === plannerSchoolMonth) {
@@ -418,6 +457,7 @@ async function loadSchoolEventsForMonth() {
     plannerSchoolEvents = error ? [] : (data || []);
 }
 
+// Draws the mini calendar right away, then again once school events have loaded.
 async function drawMiniCalendar() {
     const box = document.getElementById("mini-cal");
     if (!box) {
@@ -433,6 +473,7 @@ async function drawMiniCalendar() {
     }
 }
 
+// Draws the month grid, marking days that have personal or school events.
 function paintMiniCalendar(box) {
     const year = plannerMonth.getFullYear();
     const month = plannerMonth.getMonth();
@@ -475,6 +516,7 @@ function paintMiniCalendar(box) {
     renderSelectedDay();
 }
 
+// Lists personal and school events on the selected day.
 function renderSelectedDay() {
     const box = document.getElementById("cal-day");
     if (!box) {
@@ -498,6 +540,7 @@ function renderSelectedDay() {
     `;
 }
 
+// Adds or updates a personal event from the form.
 function saveCalendarEvent() {
     const title = document.getElementById("cal-title").value.trim();
     const date = document.getElementById("cal-date").value;
@@ -531,6 +574,7 @@ function saveCalendarEvent() {
     renderActivitiesPanel();
 }
 
+// Fills the event form with an existing event to edit it.
 function startEditingEvent(id) {
     const event = loadPlannerEvents().find(function (e) { return e.id === id; });
     if (!event || !document.getElementById("cal-event-form")) {
@@ -551,6 +595,7 @@ function startEditingEvent(id) {
     document.getElementById("cal-title").focus({ preventScroll: true });
 }
 
+// Leaves edit mode and clears the event form.
 function stopEditingEvent() {
     plannerEditingEvent = null;
     const form = document.getElementById("cal-event-form");
@@ -565,6 +610,10 @@ function stopEditingEvent() {
 }
 
 
+// ======================================================================
+// Activities and cork board
+// ======================================================================
+// Upcoming personal events with a box to mark each one done.
 function renderActivitiesPanel() {
     const panel = document.getElementById("dashboard-activities");
     if (!panel) {
@@ -647,6 +696,7 @@ function renderActivitiesPanel() {
 }
 
 
+// Draws the cork board panel with its add-note form.
 function renderCorkPanel() {
     const panel = document.getElementById("dashboard-cork");
     if (!panel) {
@@ -733,6 +783,7 @@ function renderCorkPanel() {
     renderCorkNotes();
 }
 
+// Draws the saved notes on the cork board.
 function renderCorkNotes() {
     const box = document.getElementById("cork-notes");
     if (!box) {

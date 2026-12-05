@@ -1,3 +1,7 @@
+// photos.js: shared photo helpers (used by Lost and Found and Reports). Photos are shrunk in the browser,
+// uploaded to Supabase Storage, and shown through short-lived signed links.
+
+// Resizes an image so its longest side is at most 1280px and returns it as a JPEG blob (smaller uploads).
 function shrinkImage(file) {
     return new Promise(function (resolve, reject) {
         const image = new Image();
@@ -29,6 +33,7 @@ function shrinkImage(file) {
     });
 }
 
+// Shrinks a photo and uploads it to a storage bucket under a random name. Returns the stored path.
 async function uploadPhoto(bucket, file) {
     const blob = await shrinkImage(file);
     const path = crypto.randomUUID() + ".jpg";
@@ -44,6 +49,7 @@ async function uploadPhoto(bucket, file) {
     return path;
 }
 
+// Turns stored photo paths into temporary signed links (buckets are private). Returns { path: url }.
 async function signedPhotoUrls(bucket, paths) {
     const clean = paths.filter(Boolean);
     const urls = {};
@@ -63,6 +69,7 @@ async function signedPhotoUrls(bucket, paths) {
     return urls;
 }
 
+// Thumbnail that opens the full photo in a new tab. big makes it larger.
 function photoThumb(url, big) {
     if (!url) {
         return "";

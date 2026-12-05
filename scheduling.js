@@ -1,23 +1,36 @@
+// scheduling.js: class schedules, exam schedules and rooms (free-room finder and room manager).
+// Also defines small helpers that every other page uses: safe, field, shortTime, showStatus, buildTable,
+// roomOptions and roomLabel. It is loaded right after script.js so these exist for the later scripts.
+
+// School days offered when adding a class schedule.
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri"];
 
+// ======================================================================
+// Shared helpers
+// ======================================================================
+// Escapes text for HTML so user input is shown as text, never run as code.
 function safe(value) {
     const element = document.createElement("span");
     element.textContent = value == null ? "" : value;
     return element.innerHTML;
 }
 
+// Trimmed value of the input with this id.
 function field(id) {
     return document.getElementById(id).value.trim();
 }
 
+// "13:30:00" becomes "13:30".
 function shortTime(value) {
     return value ? value.slice(0, 5) : "";
 }
 
+// True when two time ranges overlap (used to spot room clashes).
 function overlaps(startA, endA, startB, endB) {
     return startA < endB && endA > startB;
 }
 
+// Writes a status message under a form, styled as good or bad.
 function showStatus(id, text, isError) {
     const element = document.getElementById(id);
     if (!element) {
@@ -27,6 +40,7 @@ function showStatus(id, text, isError) {
     element.className = "status " + (isError ? "bad" : "good");
 }
 
+// Builds an HTML table from column headings and already-built <tr> rows.
 function buildTable(headers, rows) {
     if (rows.length === 0) {
         return `<p class="empty">Nothing to show yet.</p>`;
@@ -41,12 +55,14 @@ function buildTable(headers, rows) {
     `;
 }
 
+// <option> list of rooms for a select menu.
 function roomOptions(rooms) {
     return rooms.map(function (room) {
         return `<option value="${room.id}">${safe(room.name)}</option>`;
     }).join("");
 }
 
+// Room name with its building, or "To be announced" when no room is set.
 function roomLabel(room) {
     if (!room) {
         return "To be announced";
@@ -54,11 +70,16 @@ function roomLabel(room) {
     return safe(room.name) + (room.building ? " (" + safe(room.building) + ")" : "");
 }
 
+// All rooms, sorted by name.
 async function getRooms() {
     const { data } = await supabaseClient.from("rooms").select("*").order("name");
     return data || [];
 }
 
+// ======================================================================
+// Class schedules
+// ======================================================================
+// Class schedule page: teachers get a form to add classes; everyone sees the timetable.
 async function renderSchedules() {
     const content = document.getElementById("main-content");
     const teacher = currentRole === "teacher";
@@ -105,6 +126,7 @@ async function renderSchedules() {
     loadUpcomingEvents("upcoming-events");
 }
 
+// Adds a class to the timetable after checking the room is free at that time.
 async function addSchedule(event) {
     event.preventDefault();
 
@@ -155,6 +177,7 @@ async function addSchedule(event) {
     loadSchedules();
 }
 
+// Loads and draws the class timetable.
 async function loadSchedules() {
     const teacher = currentRole === "teacher";
     const list = document.getElementById("schedule-list");
@@ -190,6 +213,10 @@ async function loadSchedules() {
     list.innerHTML = buildTable(teacher ? headers.concat([""]) : headers, rows);
 }
 
+// ======================================================================
+// Exam schedules
+// ======================================================================
+// Exam rooms page: teachers can add exams; everyone sees the exam list.
 async function renderExams() {
     const content = document.getElementById("main-content");
 
@@ -218,6 +245,7 @@ async function renderExams() {
     await loadExams("exam-list", true);
 }
 
+// Adds an exam after checking the room is free on that date and time.
 async function addExam(event) {
     event.preventDefault();
 
@@ -268,6 +296,7 @@ async function addExam(event) {
     loadExams("exam-list", true);
 }
 
+// Loads and draws exams into the given element. teacher adds remove buttons.
 async function loadExams(targetId, teacher) {
     const list = document.getElementById(targetId);
 
@@ -302,6 +331,10 @@ async function loadExams(targetId, teacher) {
     list.innerHTML = buildTable(teacher ? headers.concat([""]) : headers, rows);
 }
 
+// ======================================================================
+// Rooms
+// ======================================================================
+// Free-room finder (and, for teachers, the room manager).
 async function renderRooms() {
     const content = document.getElementById("main-content");
     const teacher = currentRole === "teacher";
@@ -345,6 +378,7 @@ async function renderRooms() {
     }
 }
 
+// Finds rooms with no class or exam in the chosen day and time range.
 async function checkAvailability(event) {
     event.preventDefault();
 
@@ -425,6 +459,7 @@ async function checkAvailability(event) {
     }).join("")}</div>`;
 }
 
+// Teacher: adds a room.
 async function addRoom(event) {
     event.preventDefault();
 
@@ -448,6 +483,7 @@ async function addRoom(event) {
     loadRoomManager();
 }
 
+// Teacher: lists rooms with a button to show or hide each one from students.
 async function loadRoomManager() {
     const list = document.getElementById("room-list");
     const rooms = await getRooms();
@@ -469,6 +505,7 @@ async function loadRoomManager() {
     list.innerHTML = buildTable(["Room", "Building", "Capacity", "Student access", ""], rows);
 }
 
+// Clicks on this page: show/hide a room for students (data-toggle-room) and remove rows (data-delete).
 document.addEventListener("click", async function (event) {
     const toggle = event.target.closest("[data-toggle-room]");
 

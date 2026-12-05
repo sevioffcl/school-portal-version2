@@ -1,7 +1,12 @@
+// changes.js: schedule changes (suspensions, room changes, time changes) and today's adjusted timetable.
+
+// The kinds of change a teacher can post.
 const CHANGE_KINDS = ["Suspension", "Room change", "Time change"];
 
+// Classes shown in the change form for the chosen date.
 let changeSchedules = [];
 
+// Finds the change that applies to a scheduled class: a suspension wins, otherwise the newest room or time change.
 function activeChange(row, changes) {
     const latest = changes.slice().sort(function (a, b) {
         return b.created_at.localeCompare(a.created_at);
@@ -24,6 +29,7 @@ function activeChange(row, changes) {
     };
 }
 
+// Draws today's classes into an element with any changes applied (also used by the dashboard).
 async function loadTodaySchedule(targetId) {
     const box = document.getElementById(targetId);
 
@@ -89,6 +95,7 @@ async function loadTodaySchedule(targetId) {
     box.innerHTML = banners + buildTable(headers, rows);
 }
 
+// Draws the Schedule changes page: the form for teachers and the list of changes.
 async function renderChanges() {
     const content = document.getElementById("main-content");
     const teacher = currentRole === "teacher";
@@ -130,6 +137,7 @@ async function renderChanges() {
     loadChangeList("change-list", teacher);
 }
 
+// Refreshes the change form's class list for the chosen date and kind of change.
 async function refreshChangeForm() {
     const date = field("chg-date");
     const kind = field("chg-kind");
@@ -173,6 +181,7 @@ async function refreshChangeForm() {
         (events || []).map(function (e) { return `<option value="${e.id}">${safe(e.title)}</option>`; }).join("");
 }
 
+// Saves a schedule change from the form.
 async function addChange(event) {
     event.preventDefault();
 
@@ -250,6 +259,7 @@ async function addChange(event) {
     loadChangeList("change-list", true);
 }
 
+// Loads and draws the list of schedule changes. teacher adds remove buttons.
 async function loadChangeList(targetId, teacher) {
     const box = document.getElementById(targetId);
 
@@ -305,6 +315,7 @@ async function loadChangeList(targetId, teacher) {
     box.innerHTML = buildTable(teacher ? headers.concat([""]) : headers, rows);
 }
 
+// Remove a change (data-chg-del).
 document.addEventListener("click", async function (event) {
     const remove = event.target.closest("[data-chg-del]");
 

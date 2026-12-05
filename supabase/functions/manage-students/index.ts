@@ -1,10 +1,17 @@
+// Supabase Edge Function "manage-students" (runs on Deno on the server, not in the browser).
+// Lets a teacher create student accounts in bulk, or reset a student's password. Called from students.js.
+// It needs the service role key (admin rights) to create users, which is why this cannot run in the browser.
+// Every request is checked: the caller must be signed in and have the teacher role.
+
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
+// Lets the web app (another origin) call this function from the browser.
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
+// Sends a JSON response with the given HTTP status.
 function reply(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
@@ -12,7 +19,9 @@ function reply(body: unknown, status = 200) {
   });
 }
 
+// Handles each request.
 Deno.serve(async (request) => {
+  // Browser preflight check before the real request.
   if (request.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
@@ -21,6 +30,7 @@ Deno.serve(async (request) => {
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? request.headers.get("apikey") ?? "";
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
+  // A client acting as the caller (using their sign-in token), used only to find out who they are.
   const caller = createClient(url, anonKey, {
     global: { headers: { Authorization: request.headers.get("Authorization") ?? "" } },
   });
@@ -31,8 +41,10 @@ Deno.serve(async (request) => {
     return reply({ error: "You are not signed in." }, 401);
   }
 
+  // Admin client with full rights. Used only after the caller is confirmed to be a teacher.
   const admin = createClient(url, serviceKey);
 
+  // Only teachers may continue.
   const { data: me } = await admin.from("profiles").select("role").eq("id", userData.user.id).single();
 
   if (!me || me.role !== "teacher") {
@@ -41,6 +53,7 @@ Deno.serve(async (request) => {
 
   const body = await request.json();
 
+  // Action "reset": set a new password (8+ characters) for one student account. Teacher accounts cannot be reset here.
   if (body.action === "reset") {
     const userId = String(body.user_id ?? "");
     const password = String(body.password ?? "");
@@ -64,6 +77,7 @@ Deno.serve(async (request) => {
     return reply({ ok: true });
   }
 
+  // Default action: create accounts. Accepts 1 to 100 students per request.
   const students = body.students;
 
   if (!Array.isArray(students) || students.length === 0 || students.length > 100) {
@@ -72,6 +86,7 @@ Deno.serve(async (request) => {
 
   const results = [];
 
+  // Create each student separately and report success or the error for each one, so one bad line does not stop the rest.
   for (const student of students) {
     const email = String(student.email ?? "").trim().toLowerCase();
     const fullName = String(student.full_name ?? "").trim();
@@ -84,6 +99,7 @@ Deno.serve(async (request) => {
       continue;
     }
 
+    // Create the sign-in account (email already confirmed, so the student can log in right away).
     const { data: created, error } = await admin.auth.admin.createUser({
       email,
       password,
@@ -95,6 +111,7 @@ Deno.serve(async (request) => {
       continue;
     }
 
+    // Create the matching profile with the student role, section and student ID.
     const { error: profileError } = await admin.from("profiles").insert({
       id: created.user.id,
       full_name: fullName,
@@ -103,6 +120,7 @@ Deno.serve(async (request) => {
       student_id: studentId,
     });
 
+    // If the profile fails (e.g. duplicate student ID), delete the new account so no half-made account is left.
     if (profileError) {
       await admin.auth.admin.deleteUser(created.user.id);
       results.push({

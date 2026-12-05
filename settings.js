@@ -1,3 +1,7 @@
+// settings.js: the Settings page (name, password, light/dark theme and accent colour).
+// Also applies the saved accent colour as soon as the app loads.
+
+// Accent colours: [value used in CSS, name shown to the user]. Gold is the default.
 const ACCENTS = [
     ["gold", "Sunflower"],
     ["crimson", "Berry"],
@@ -5,6 +9,7 @@ const ACCENTS = [
     ["royal", "Sky"]
 ];
 
+// Applies an accent colour (data-accent on <html>) and remembers it. Gold removes the attribute.
 function applyAccent(name) {
     if (name === "gold") {
         document.documentElement.removeAttribute("data-accent");
@@ -19,6 +24,7 @@ function applyAccent(name) {
     }
 }
 
+// Applies light or dark from the Settings page and remembers it.
 function chooseTheme(theme) {
     applyTheme(theme);
 
@@ -29,6 +35,7 @@ function chooseTheme(theme) {
     }
 }
 
+// Highlights the theme and accent buttons that are currently in use.
 function markThemeChoices() {
     const theme = document.documentElement.getAttribute("data-theme");
     const accent = document.documentElement.getAttribute("data-accent") || "gold";
@@ -42,6 +49,7 @@ function markThemeChoices() {
     });
 }
 
+// Apply the saved accent on load. localStorage can be blocked, hence the try/catch.
 let savedAccent = null;
 try {
     savedAccent = localStorage.getItem("accent");
@@ -52,6 +60,7 @@ if (savedAccent) {
     applyAccent(savedAccent);
 }
 
+// Draws the Settings page: profile name, password and appearance.
 async function renderSettings() {
     const content = document.getElementById("main-content");
     const { data } = await supabaseClient.auth.getUser();
@@ -125,6 +134,7 @@ async function renderSettings() {
     markThemeChoices();
 }
 
+// Saves a new display name to the user's profile.
 async function saveName(event) {
     event.preventDefault();
 
@@ -145,6 +155,7 @@ async function saveName(event) {
     showStatus("name-status", "Name updated.", false);
 }
 
+// Changes the password after checking both boxes match.
 async function savePassword(event) {
     event.preventDefault();
 

@@ -1,3 +1,13 @@
+/* style.css: all styles for EduCentral (one file for every page). */
+/* Colours come from CSS variables defined in :root, so the light/dark theme (data-theme on <html>) */
+/* and the accent colour (data-accent) can change the whole app by swapping variable values. */
+/* Order: theme variables, base elements, welcome and sign-in, portal shell, shared components, pages, */
+/* animations, campus map, responsive rules, then later additions for the dashboard, planner, study and classes pages. */
+
+/* ================================================================== */
+/* Theme colours */
+/* ================================================================== */
+/* Light theme (default): every colour, radius and shadow used across the app. */
 :root {
     --bg: #f7eef0;
     --bg-dot: #edd9de;
@@ -38,6 +48,7 @@
     color-scheme: light;
 }
 
+/* Dark theme: the same variables with dark values. */
 :root[data-theme="dark"] {
     --bg: #1c0d10;
     --bg-dot: #2a1318;
@@ -70,6 +81,7 @@
     color-scheme: dark;
 }
 
+/* Accent colours chosen in Settings (gold is the default and needs no rule). */
 :root[data-accent="crimson"] { --accent: #e0607e; --accent-bright: #ef7f99; --accent-ink: #ffffff; }
 :root[data-accent="emerald"] { --accent: #8bd16a; --accent-bright: #a3df84; --accent-ink: #1d3a10; }
 :root[data-accent="royal"] { --accent: #4c9dff; --accent-bright: #74b4ff; --accent-ink: #ffffff; }
@@ -77,6 +89,10 @@
 :root[data-theme="dark"][data-accent="emerald"] { --accent: #a3df84; --accent-bright: #a3df84; --accent-ink: #1d3a10; }
 :root[data-theme="dark"][data-accent="royal"] { --accent: #7ab6ff; --accent-bright: #7ab6ff; --accent-ink: #0b2240; }
 
+/* ================================================================== */
+/* Base elements */
+/* ================================================================== */
+/* Reset default spacing and use border-box sizing everywhere. */
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
 [hidden] { display: none !important; }
@@ -100,6 +116,7 @@ a { color: var(--primary); }
 
 :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 
+/* Icons drawn from the sprite in index.html. */
 .ico {
     width: 20px;
     height: 20px;
@@ -123,6 +140,7 @@ a { color: var(--primary); }
     text-transform: uppercase;
 }
 
+/* Light/dark mode button in the corner. */
 #theme-toggle {
     position: fixed;
     top: 14px;
@@ -148,6 +166,10 @@ a { color: var(--primary); }
 :root[data-theme="dark"] #theme-toggle .ico-dark { display: block; }
 :root[data-theme="dark"] #theme-toggle .ico-light { display: none; }
 
+/* ================================================================== */
+/* Welcome and sign-in screens */
+/* ================================================================== */
+/* Welcome screen layout with its illustration (sky, sun/moon, hills). */
 .welcome {
     display: grid;
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
@@ -212,6 +234,7 @@ a { color: var(--primary); }
     padding: 80px 28px 40px;
 }
 
+/* Role choice and sign-in cards. */
 .login-container {
     width: 100%;
     max-width: 450px;
@@ -316,8 +339,12 @@ a { color: var(--primary); }
 
 #login-message { min-height: 1.4em; margin-top: 12px; color: var(--alert); font-weight: 700; text-align: center; }
 
+/* ================================================================== */
+/* Portal shell */
+/* ================================================================== */
 #portal { display: flex; min-height: 100vh; }
 
+/* Side menu. */
 aside {
     position: sticky;
     top: 0;
@@ -399,6 +426,7 @@ aside button.active .ico { color: var(--text); }
 #logout-button:hover { background: color-mix(in srgb, var(--alert) 10%, transparent); color: var(--alert); }
 #logout-button:hover .ico { color: var(--alert); }
 
+/* Top bar with the page title and user chip. */
 .portal-body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 
 .topbar {
@@ -445,6 +473,10 @@ aside button.active .ico { color: var(--text); }
 .user-meta strong { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 180px; }
 .user-meta span { font-size: 12px; color: var(--muted); font-weight: 600; }
 
+/* ================================================================== */
+/* Main content area */
+/* ================================================================== */
+/* Page area, plus the shared look of forms, inputs, buttons and cards inside it. */
 main { width: 100%; max-width: 1480px; padding: 28px 32px 56px; min-width: 0; }
 
 main h2 { position: relative; font-size: 26px; font-weight: 600; }
@@ -593,6 +625,10 @@ main button.ghost:hover { background: var(--surface-2); border-color: color-mix(
 main button.danger { border-color: color-mix(in srgb, var(--alert) 40%, var(--line)); color: var(--alert); }
 main button.danger:hover { background: color-mix(in srgb, var(--alert) 10%, var(--surface)); border-color: var(--alert); color: var(--alert); filter: none; }
 
+/* ================================================================== */
+/* Shared components */
+/* ================================================================== */
+/* Status messages, empty states, hints, tables and badges. */
 .status { min-height: 1.4em; margin-top: 8px; font-weight: 600; }
 .status.good { color: var(--good); }
 .status.bad { color: var(--alert); }
@@ -662,6 +698,7 @@ main button.danger:hover { background: color-mix(in srgb, var(--alert) 10%, var(
     font-weight: 600;
 }
 
+/* Tabs. */
 .tabs {
     display: inline-flex;
     flex-wrap: wrap;
@@ -683,6 +720,10 @@ main button.tab {
 main button.tab:hover { background: transparent; color: var(--text); filter: none; }
 main button.tab.active { background: var(--surface); color: var(--text); border-color: var(--line); box-shadow: var(--shadow); }
 
+/* ================================================================== */
+/* Page-specific styles */
+/* ================================================================== */
+/* Rooms, reports, tutoring and settings. */
 .room-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; margin-top: 16px; }
 .room-card {
     position: relative;
@@ -759,6 +800,7 @@ main button.choice.on { border-color: var(--primary); background: var(--surface-
 .swatch.royal { background: #4c9dff; }
 .swatch.gold { background: #f4b63f; }
 
+/* Event calendar. */
 .cal-head { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 22px 0 12px; flex-wrap: wrap; }
 .cal-head h3 { min-width: 200px; text-align: center; font-size: 18px; }
 .cal-grid {
@@ -804,6 +846,7 @@ main button.choice.on { border-color: var(--primary); background: var(--surface-
 .legend { display: flex; gap: 16px; margin-top: 10px; font-size: 14px; color: var(--muted); flex-wrap: wrap; }
 .legend .cal-chip { display: inline-block; margin-right: 6px; }
 
+/* Note wall cards. */
 .note-wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 20px; margin-top: 18px; }
 .note-card {
     position: relative;
@@ -845,6 +888,7 @@ main button.choice.on { border-color: var(--primary); background: var(--surface-
 .note-green { --note-bg: #d2f2dc; }
 .note-pink { --note-bg: #fddbe7; }
 
+/* Study set cards and quiz options. */
 .study-card {
     display: flex;
     align-items: center;
@@ -878,6 +922,7 @@ main button.choice.on { border-color: var(--primary); background: var(--surface-
 .quiz-option.correct { border-color: var(--good); background: color-mix(in srgb, var(--good) 12%, var(--surface)); }
 .quiz-option.wrong { border-color: var(--alert); background: color-mix(in srgb, var(--alert) 10%, var(--surface)); }
 
+/* Evaluation survey (rating rows). */
 main form.survey-form {
     display: block;
     max-width: 920px;
@@ -912,9 +957,14 @@ main form.survey-form h3 { margin-top: 22px; }
 main form.survey-form textarea { margin-top: 4px; }
 main form.survey-form button[type="submit"] { margin-top: 12px; }
 
+/* Photo thumbnails. */
 .thumb { display: block; width: 56px; height: 56px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); }
 .thumb.big { width: 100%; max-width: 300px; height: auto; max-height: 230px; margin: 8px 0; border-radius: var(--radius-sm); }
 
+/* ================================================================== */
+/* Dashboard */
+/* ================================================================== */
+/* Page banner with its illustration. */
 .hero {
     position: relative;
     display: flex;
@@ -949,6 +999,7 @@ main h2.hero-title { margin: 10px 0 4px; padding: 0; font-size: clamp(22px, 2.4v
 .ha-hill1 { fill: var(--line); }
 .ha-tree path { fill: color-mix(in srgb, var(--muted) 45%, transparent); }
 
+/* Summary tiles and quick links. */
 .stat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
 main button.stat-tile {
     display: grid;
@@ -991,6 +1042,7 @@ main button.quick {
 main button.quick .ico { color: var(--muted); width: 17px; height: 17px; }
 main button.quick:hover { background: var(--surface-2); border-color: color-mix(in srgb, var(--text) 25%, var(--line)); filter: none; }
 
+/* Dashboard panels and the to-do box. */
 .dash-grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 18px; margin-top: 14px; align-items: start; }
 
 .panel {
@@ -1042,9 +1094,14 @@ main button#add-button { height: 100%; padding: 0 14px; border-radius: 6px; box-
 
 .todo-hint { margin-top: 10px; font-size: 13px; }
 
+/* Mobile-only controls are hidden on large screens (shown again in the responsive rules). */
 .tabbar { display: none; }
 #menu-toggle, #menu-overlay { display: none; }
 
+/* ================================================================== */
+/* Campus map */
+/* ================================================================== */
+/* Colours used by the map drawing, light and dark. */
 :root {
     --fm-grass: #86c86a;
     --fm-patch: #9ad57c;
@@ -1097,6 +1154,7 @@ main button#add-button { height: 100%; padding: 0 14px; border-radius: 6px; box-
     --fm-shadow: rgba(0, 0, 0, .45);
 }
 
+/* Map container and the 2D drawing. */
 .map-scroll {
     margin-top: 14px;
     overflow-x: auto;
@@ -1153,6 +1211,10 @@ main button#add-button { height: 100%; padding: 0 14px; border-radius: 6px; box-
     to   { opacity: 1; }
 }
 
+/* ================================================================== */
+/* Animations */
+/* ================================================================== */
+/* Pages and lists fade in; list items appear one after another. */
 main h2 { animation: page-in .3s ease both; }
 main h3.sub { animation: fade-up .3s ease both; }
 
@@ -1205,6 +1267,7 @@ input:focus, textarea:focus, select:focus {
 .tabbar button:active { transform: scale(.88); }
 
 
+/* Smooth colour changes when the theme switches. */
 *, *::before, *::after {
     transition:
         background-color .35s ease,
@@ -1246,6 +1309,7 @@ button, a, input, textarea, select, .ico, svg {
 }
 
 
+/* Entrance animations and hover effects across the app. */
 .welcome-art { transition: background .35s ease; }
 .wa-sun-shape { animation: scale-in .4s ease both; }
 .wa-moon-shape { animation: scale-in .4s ease both; }
@@ -1322,6 +1386,10 @@ input, textarea, select {
 }
 #theme-toggle:active .ico { transform: rotate(30deg) scale(.88); }
 
+/* ================================================================== */
+/* Campus map details */
+/* ================================================================== */
+/* Buildings, landmarks and status colours in the 2D map. */
 .fm-gate-arch { fill: var(--fm-gate); }
 .fm-gate-stripe { fill: none; stroke: var(--fm-gate-stripe); stroke-width: 3; }
 .fm-entrance { fill: var(--fm-ink); font: 700 14px var(--sans); letter-spacing: .14em; }
@@ -1385,6 +1453,7 @@ input, textarea, select {
 }
 .fm-status-text { font-size: 13px; letter-spacing: .08em; }
 
+/* Map legend, controls, details panel and the 3D view. */
 .map-legend {
     display: flex;
     flex-wrap: wrap;
@@ -1456,6 +1525,10 @@ main .map-view button[aria-pressed="true"] { background: var(--primary); border-
 .map-layout > * { min-width: 0; }
 .map-side .map-panel { margin-top: 0; }
 .map-side .map-chips { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }
+/* ================================================================== */
+/* Responsive layout */
+/* ================================================================== */
+/* Wide screens. */
 @media (min-width: 1100px) {
     .map-layout { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; }
     .map-side { position: sticky; top: 76px; max-height: calc(100vh - 92px); overflow-y: auto; }
@@ -1519,6 +1592,7 @@ main .map3d-tools button[aria-pressed="true"] { background: var(--primary); bord
     pointer-events: none;
 }
 
+/* Narrower screens: fewer columns. */
 @media (max-width: 1080px) {
     .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .dash-grid { grid-template-columns: minmax(0, 1fr); }
@@ -1533,6 +1607,7 @@ main .map3d-tools button[aria-pressed="true"] { background: var(--primary); bord
     .welcome-panel { padding: 20px 16px 40px; }
 }
 
+/* Phones: slide-out side menu, bottom tab bar, single-column layouts. */
 @media (max-width: 760px) {
     #portal { display: block; }
 
@@ -1627,6 +1702,7 @@ main .map3d-tools button[aria-pressed="true"] { background: var(--primary); bord
     .grid-form { max-width: 100% !important; }
 }
 
+/* Small phones. */
 @media (max-width: 520px) {
     .role-grid { grid-template-columns: 1fr; }
     .role-tile { flex-direction: row; align-items: center; flex-wrap: wrap; column-gap: 12px; }
@@ -1642,12 +1718,17 @@ main .map3d-tools button[aria-pressed="true"] { background: var(--primary); bord
     .room-grid { grid-template-columns: 1fr; }
 }
 
+/* Turn off animations for users who ask for less motion. */
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition: none !important; animation: none !important; }
 }
 main form.grid-form label:has(textarea) { grid-column: 1 / -1; }
 #main-content h2:focus { outline: none; }
 
+/* ================================================================== */
+/* Toasts */
+/* ================================================================== */
+/* Short messages shown at the bottom of the screen (toast() in script.js). */
 #toast-region {
     position: fixed;
     right: 16px;
@@ -1691,6 +1772,9 @@ main form.grid-form label:has(textarea) { grid-column: 1 / -1; }
 @media (max-width: 760px) { #toast-region { bottom: calc(84px + env(safe-area-inset-bottom)); } }
 
 
+/* ================================================================== */
+/* Dashboard and class schedule panels */
+/* ================================================================== */
 .dash-col { display: grid; gap: 18px; align-content: start; min-width: 0; }
 
 @media (max-width: 1080px) {
@@ -1752,6 +1836,10 @@ main form.grid-form label:has(textarea) { grid-column: 1 / -1; }
 
 .dash-grid > .span-full { grid-column: 1 / -1; }
 
+/* ================================================================== */
+/* Planner (planner.js) */
+/* ================================================================== */
+/* To-do list. */
 main form.todo-form { display: block; max-width: none; margin: 10px 0 8px; }
 .todo-form .todo-input { margin: 0; gap: 4px; }
 main .todo-input input[type="date"]#todo-deadline {
@@ -1819,6 +1907,7 @@ main form.inline-edit input[type="text"] { flex: 1 1 180px; }
 main form.inline-edit input[type="date"] { flex: 0 1 160px; width: auto; }
 .activity-list { max-height: 420px; overflow-y: auto; }
 
+/* Mini calendar. */
 .planner-cal { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; margin-top: 8px; }
 .mini-cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
 .mini-cal-head strong { font: 600 17px var(--head); }
@@ -1858,6 +1947,7 @@ main form.cal-form { display: grid; gap: 8px; margin: 12px 0 0; padding-top: 12p
 .cal-form-row { display: flex; gap: 8px; flex-wrap: wrap; }
 .cal-form-row > input { flex: 1 1 140px; }
 
+/* Cork board notes. */
 main form.cork-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto; gap: 10px; align-items: start; max-width: none; margin: 10px 0 14px; }
 main form.cork-form textarea { min-height: var(--control-h); }
 .cork-board {
@@ -1929,6 +2019,10 @@ main input[type="search"] {
     color: var(--text);
     font: 400 15px var(--sans);
 }
+/* ================================================================== */
+/* Flashcards & Quiz (study.js) */
+/* ================================================================== */
+/* Home screen, set cards, forms and the sync pill. */
 .study-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .study-head > button { flex: none; margin-top: 6px; }
 .study-desc { margin-top: 8px; max-width: 70ch; }
@@ -2010,6 +2104,7 @@ main .study-form label { min-width: 0; }
 .choice-pill { padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); font-size: 13px; font-weight: 700; }
 .choice-pill.correct { border-color: var(--good); color: var(--good); background: color-mix(in srgb, var(--good) 12%, transparent); }
 
+/* Flip-card review. */
 .review-wrap { max-width: 720px; margin: 18px auto 0; }
 .review-progress { display: grid; gap: 6px; font-size: 14px; font-weight: 600; color: var(--muted); }
 .progress-bar { height: 8px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); overflow: hidden; }
@@ -2064,6 +2159,7 @@ main button.flip-card:hover, main button.flip-card:active { filter: none; transf
 .study-finish strong { font: 600 21px var(--head); }
 @media (prefers-reduced-motion: reduce) { .flip-inner { transition: none; } }
 
+/* Quiz and results. */
 main form.quiz-form { display: grid; gap: 14px; max-width: 820px; margin: 18px 0 0; }
 .quiz-progress { font-weight: 600; color: var(--muted); }
 fieldset.quiz-question { margin: 0; min-width: 0; }
@@ -2123,6 +2219,10 @@ main button .btn-ico { width: 18px; height: 18px; }
 main button.ghost .btn-ico { color: var(--primary); }
 
 
+/* ================================================================== */
+/* Classes (classes.js) */
+/* ================================================================== */
+/* Class colour tones, class cards, loading placeholders. */
 .ctone-0 { --tone: var(--primary); --tone-ink: var(--on-primary); }
 .ctone-1 { --tone: var(--sky); --tone-ink: var(--on-primary); }
 .ctone-2 { --tone: var(--accent); --tone-ink: var(--accent-ink); }
@@ -2216,6 +2316,7 @@ main button.class-open .ico { width: 16px; height: 16px; transition: transform .
 .class-state button { margin-top: 6px; }
 
 
+/* Class workspace: header, side links, tasks, attendance, officers and teachers. */
 .cw { animation: fade-up .3s ease both; }
 main button.cw-back { height: 38px; padding: 0 14px 0 10px; font-size: 14px; }
 .cw-head {
@@ -2327,7 +2428,24 @@ div.stat-tile {
 .ctask-body p { margin: 4px 0 8px; color: var(--muted); font-size: 14px; white-space: pre-line; word-break: break-word; }
 .ctask-body .badge { margin-top: 6px; }
 .ctask-body p + .badge { margin-top: 0; }
+.ctask-instructions { margin: 6px 0 10px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); }
+.ctask-instructions p { margin: 4px 0 0; color: var(--text); font-size: 15px; line-height: 1.5; }
+.ctask-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.ctask-scores { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.score-rows { list-style: none; padding: 0; margin: 0 0 10px; display: grid; gap: 6px; }
+.score-rows li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.score-rows label { font-weight: 600; min-width: 0; word-break: break-word; }
+.score-input { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.score-input input { width: 6.5em; }
 main .ctask button.icon-btn { width: 36px; height: 36px; padding: 0; flex: none; }
+
+.check-list { grid-column: 1 / -1; min-width: 0; margin: 0; padding: 0; border: 0; }
+.check-list legend { padding: 0; margin-bottom: 2px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.check-list, .check-list > div { display: flex; flex-wrap: wrap; gap: 0 18px; }
+main .check-list label.check { display: inline-flex; flex-direction: row; align-items: center; gap: 8px; min-height: 40px; font-size: 14px; cursor: pointer; }
+main .check-list input { width: auto; accent-color: var(--primary); }
+.teacher-list li { flex-wrap: wrap; }
+.att-saved { max-height: 200px; overflow-y: auto; }
 
 .mini-avatar { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 50%; background: color-mix(in srgb, var(--primary) 14%, var(--surface)); color: var(--primary); font: 700 13px var(--head); }
 .officer-chips li, .teacher-list li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: var(--radius-sm); background: var(--surface-2); }
@@ -2411,6 +2529,10 @@ main .cw-ann button.icon-btn { width: 32px; height: 32px; padding: 0; margin: -4
 .ctask .badge, .deadline-row .badge, .class-card .badge { text-transform: none; }
 
 
+/* ================================================================== */
+/* Later additions */
+/* ================================================================== */
+/* Dashboard two-column layout. */
 .dash-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
 .dash-main, .dash-rail { display: grid; gap: 16px; min-width: 0; align-content: start; }
 .dash-layout .stat-grid, .dash-layout .quick-row, .dash-layout .dash-grid { margin-top: 0; }
@@ -2442,6 +2564,7 @@ main .cw-ann button.icon-btn { width: 32px; height: 32px; padding: 0; margin: -4
 }
 
 
+/* Yes/no dialog (askConfirm() in script.js). */
 .confirm-dialog {
     width: min(420px, calc(100vw - 32px));
     margin: auto;
@@ -2456,6 +2579,7 @@ main .cw-ann button.icon-btn { width: 32px; height: 32px; padding: 0; margin: -4
 .confirm-dialog[open] { animation: dialog-in .16s var(--ease) both; }
 .confirm-dialog::backdrop { background: rgba(17, 19, 22, .45); animation: fade-in .16s ease both; }
 .confirm-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+/* Dialog buttons. */
 .btn-quiet, .btn-solid {
     height: 38px;
     padding: 0 16px;
@@ -2473,5 +2597,6 @@ main .cw-ann button.icon-btn { width: 32px; height: 32px; padding: 0; margin: -4
 
 
 :root[data-theme="dark"] .btn-solid.is-danger { color: #1a0d0c; }
+/* Thin scrollbars inside the main area. */
 main ::-webkit-scrollbar { width: 10px; height: 10px; }
 main ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 10px; border: 2px solid transparent; background-clip: content-box; }

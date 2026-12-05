@@ -1,6 +1,7 @@
 -- Flashcard study sets for the Flashcards & Quiz page (study.js).
 -- Each row belongs to one signed-in user; nobody else can read or change it.
 
+-- One row per study set; the cards are stored together as a JSON array. Ids come from the browser (study.js).
 create table if not exists public.study_sets (
     id uuid primary key,
     user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
@@ -15,9 +16,11 @@ create table if not exists public.study_sets (
     constraint study_sets_cards_size check (pg_column_size(cards) <= 5242880)
 );
 
+-- Speeds up loading one user's sets, newest first.
 create index if not exists study_sets_user_updated_idx
     on public.study_sets (user_id, updated_at desc);
 
+-- Row level security: every policy below allows only the owner (user_id = the signed-in user).
 alter table public.study_sets enable row level security;
 
 drop policy if exists "study sets own read" on public.study_sets;

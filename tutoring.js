@@ -1,8 +1,14 @@
+// tutoring.js: Tutoring Services. Students offer to tutor (shown after a teacher approves) and find tutors;
+// teachers post sessions, approve or reject offers, and remove listings.
+
+// Subjects offered in the form and the filter.
 const TUTOR_SUBJECTS = ["Mathematics", "Science", "English", "Filipino", "Araling Panlipunan", "TLE", "MAPEH", "ICT", "Other"];
 
+// Loaded listings and the subject filter on screen.
 let tutorCache = [];
 let tutorFilter = "";
 
+// Draws the page: the offer form, the subject filter and the listings.
 async function renderTutoring() {
     const content = document.getElementById("main-content");
     const teacher = currentRole === "teacher";
@@ -49,6 +55,7 @@ async function renderTutoring() {
     loadTutoring();
 }
 
+// Sends a tutoring offer (students) or posts a session (teachers).
 async function submitTutoring(event) {
     event.preventDefault();
 
@@ -82,6 +89,7 @@ async function submitTutoring(event) {
     loadTutoring();
 }
 
+// Loads all listings this user can see, then draws them.
 async function loadTutoring() {
     const { data, error } = await supabaseClient
         .from("tutoring_listings")
@@ -98,6 +106,7 @@ async function loadTutoring() {
     drawTutoring();
 }
 
+// HTML card for one listing: subject, tutor, when, where, slots and any action buttons.
 function tutorCard(row, actions) {
     const facts = [
         row.meeting_time ? "When: " + safe(row.meeting_time) : "",
@@ -122,6 +131,7 @@ function tutorCard(row, actions) {
     `;
 }
 
+// Draws listings for the chosen subject; teachers also see offers waiting for approval.
 function drawTutoring() {
     const teacher = currentRole === "teacher";
     const list = document.getElementById("tutor-list");
@@ -173,6 +183,7 @@ function drawTutoring() {
         : `<p class="empty">You have no offers waiting for review.</p>`;
 }
 
+// Approve/reject (data-tutor-status), mark full (data-tutor-full) or remove (data-tutor-del) a listing.
 document.addEventListener("click", async function (event) {
     const status = event.target.closest("[data-tutor-status]");
 

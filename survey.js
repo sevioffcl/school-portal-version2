@@ -1,3 +1,7 @@
+// survey.js: the evaluation survey. Users rate statements from 5 (Strongly Agree) to 1 (Strongly Disagree);
+// teachers see results per statement (mean, standard deviation, interpretation) and can download them as CSV.
+
+// The survey: groups of statements, each with a section and an area.
 const SURVEY = [
     { section: "I. Current difficulties encountered", area: "Announcements", items: [
         "It is hard for me to find out about school announcements on time.",
@@ -41,6 +45,7 @@ const SURVEY = [
     ] }
 ];
 
+// The same statements as one flat list, each with an id q01, q02, ... used as the answer key.
 const SURVEY_ITEMS = [];
 
 SURVEY.forEach(function (group) {
@@ -54,10 +59,13 @@ SURVEY.forEach(function (group) {
     });
 });
 
+// The rating scale shown above the questions.
 const SURVEY_SCALE = "5 Strongly Agree, 4 Agree, 3 Neutral, 2 Disagree, 1 Strongly Disagree";
 
+// Result rows on screen, kept for the CSV download.
 let surveyRows = [];
 
+// Turns an average rating into words using equal-width bands (4.21+ Strongly Agree ... below 1.81 Strongly Disagree).
 function interpretMean(mean) {
     if (mean >= 4.21) {
         return "Strongly Agree";
@@ -71,6 +79,7 @@ function interpretMean(mean) {
     return mean >= 1.81 ? "Disagree" : "Strongly Disagree";
 }
 
+// Draws the survey form, or a thank-you if already answered; teachers also see the results.
 async function renderSurvey() {
     const content = document.getElementById("main-content");
     const teacher = currentRole === "teacher";
@@ -155,6 +164,7 @@ async function renderSurvey() {
     }
 }
 
+// Shows how many statements have been answered.
 function updateSurveyProgress() {
     const answered = SURVEY_ITEMS.filter(function (item) {
         return document.querySelector('input[name="' + item.id + '"]:checked');
@@ -163,6 +173,7 @@ function updateSurveyProgress() {
     document.getElementById("survey-progress").textContent = answered + " of " + SURVEY_ITEMS.length + " answered";
 }
 
+// Saves the answers once every statement is rated.
 async function submitSurvey(event) {
     event.preventDefault();
 
@@ -205,6 +216,7 @@ async function submitSurvey(event) {
     renderSurvey();
 }
 
+// Teacher: loads all answers and works out count, mean and standard deviation per statement.
 async function loadSurveyResults() {
     const role = field("survey-filter") || null;
     const box = document.getElementById("survey-results");
@@ -298,6 +310,7 @@ async function loadSurveyResults() {
     `;
 }
 
+// Downloads the results table as a CSV file.
 function downloadSurveyCsv() {
     const quote = function (value) {
         return '"' + String(value == null ? "" : value).replace(/"/g, '""') + '"';
@@ -316,6 +329,7 @@ function downloadSurveyCsv() {
     URL.revokeObjectURL(link.href);
 }
 
+// CSV download button.
 document.addEventListener("click", function (event) {
     if (event.target.closest("#survey-csv")) {
         downloadSurveyCsv();

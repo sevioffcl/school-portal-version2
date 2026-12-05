@@ -3,6 +3,7 @@
 -- 2. New "Posts announcements" permission (can_announcements).
 -- 3. A student can be enrolled in only one class; students cannot edit their own membership row.
 
+-- New per-student permission: may post announcements to their class.
 alter table public.class_members
     add column if not exists can_announcements boolean not null default false;
 
@@ -10,6 +11,7 @@ alter table public.class_members
 update public.class_members set can_announcements = true
 where is_officer and can_assignments and not can_announcements;
 
+-- True when the signed-in user has the teacher role.
 create or replace function public.is_teacher()
 returns boolean language sql stable security definer set search_path = public as $$
     select exists (select 1 from public.profiles where id = auth.uid() and role = 'teacher');
@@ -25,6 +27,7 @@ create policy "assignments permitted students insert" on public.assignments
                     where m.class_id = assignments.class_id and m.student_id = auth.uid() and m.can_assignments)
     );
 
+-- Restrictive policy: whatever other policies allow, inserting a task also needs teacher or can_assignments.
 drop policy if exists "assignments insert gate" on public.assignments;
 create policy "assignments insert gate" on public.assignments
     as restrictive for insert to authenticated
@@ -44,6 +47,7 @@ create policy "announcements permitted students insert" on public.announcements
                     where m.class_id = announcements.class_id and m.student_id = auth.uid() and m.can_announcements)
     );
 
+-- Restrictive policy: the same kind of extra check for announcements.
 drop policy if exists "announcements insert gate" on public.announcements;
 create policy "announcements insert gate" on public.announcements
     as restrictive for insert to authenticated
@@ -61,9 +65,13 @@ begin
     end if;
 end $$;
 
+-- The database itself refuses a second class for the same student.
 create unique index if not exists class_members_one_class_per_student
     on public.class_members (student_id);
 
+-- Trigger on class memberships:
+-- - joining: clear error if the student is already in another class;
+-- - updating: a membership cannot move to another class or student, and students cannot change their own permissions.
 create or replace function public.class_members_guard()
 returns trigger language plpgsql security definer set search_path = public as $$
 begin
@@ -86,6 +94,7 @@ begin
 end;
 $$;
 
+-- Run the guard before every insert and update.
 drop trigger if exists class_members_guard on public.class_members;
 create trigger class_members_guard
     before insert or update on public.class_members

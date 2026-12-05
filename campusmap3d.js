@@ -1,12 +1,19 @@
+// campusmap3d.js: the 3D view of the campus map, built with three.js (loaded on demand from the import map
+// in index.html). Buildings are coloured by the same statuses as the 2D map; click one to select it.
+
+// Building heights (others use the default), which side each entrance faces, and the two camera positions
+// (angled view and top-down view).
 const MAP3D_HEIGHT = { "Library": 46, "Gym": 50, "Industrial Building": 34 };
 const MAP3D_DEFAULT_HEIGHT = 26;
 const MAP3D_ENTRANCE = { "North Wing": "s", "Southwest Wing": "n", "Southeast Wing": "n", "Library": "e", "Industrial Building": "s", "Gym": "w" };
 const MAP3D_ISO = [500, 650, 740];
 const MAP3D_TOP = [0, 1150, 1];
 
+// The live 3D scene, or null when it is not open. map3dToken cancels a load that finishes after the user left.
 let map3d = null;
 let map3dToken = 0;
 
+// True when this browser can draw WebGL.
 function map3dSupported() {
     try {
         const canvas = document.createElement("canvas");
@@ -16,10 +23,12 @@ function map3dSupported() {
     }
 }
 
+// Reads a CSS colour variable so the 3D scene follows the light/dark theme.
 function map3dVar(name, fallback) {
     return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
 }
 
+// Adds a rounded rectangle to a three.js shape path.
 function map3dRoundRect(THREE, x, y, w, h, r, path) {
     const p = path || new THREE.Shape();
     const X = function (v) { return v - 500; };
@@ -36,6 +45,7 @@ function map3dRoundRect(THREE, x, y, w, h, r, path) {
     return p;
 }
 
+// A flat ground piece (lawn, path) lying at height y.
 function map3dFlat(THREE, geometry, color, y) {
     geometry.rotateX(-Math.PI / 2);
     const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: color, roughness: 1 }));
@@ -44,6 +54,7 @@ function map3dFlat(THREE, geometry, color, y) {
     return mesh;
 }
 
+// A text label drawn on a canvas and used as a sprite above a building.
 function map3dLabel(THREE, text) {
     const canvas = document.createElement("canvas");
     const ctx = canvas.getContext("2d");
@@ -69,6 +80,7 @@ function map3dLabel(THREE, text) {
     return sprite;
 }
 
+// Creates the sky, lights, ground, field, roads and paths.
 function map3dScene(THREE) {
     const scene = new THREE.Scene();
     const sky = new THREE.Color(map3dVar("--wa-sky-2", "#e8f6fb"));
@@ -138,6 +150,7 @@ function map3dScene(THREE) {
     return scene;
 }
 
+// Creates one block per map area, with windows, a door on its entrance side and a name label.
 function map3dBuildings(THREE, scene) {
     const rooms = {};
     const windowGeo = new THREE.BoxGeometry(1, 1, 1);
@@ -228,6 +241,7 @@ function map3dBuildings(THREE, scene) {
     return rooms;
 }
 
+// Loads three.js, builds the scene, camera and controls, and starts listening for clicks, hovers and resizes.
 async function map3dInit(stage) {
     const token = ++map3dToken;
     stage.innerHTML = `<div class="map3d-loading" role="status">Loading 3D campus...</div>`;
@@ -351,12 +365,14 @@ async function map3dInit(stage) {
     }
 }
 
+// Asks for a redraw on the next animation frame (only draws when something changed).
 function map3dRequest() {
     if (map3d && !map3d.frame) {
         map3d.frame = requestAnimationFrame(map3dFrame);
     }
 }
 
+// Draws one frame, moving the camera along any fly animation in progress.
 function map3dFrame() {
     const now = performance.now();
     const m = map3d;
@@ -378,6 +394,7 @@ function map3dFrame() {
     m.renderer.render(m.scene, m.camera);
 }
 
+// Smoothly moves the camera (instantly when the user prefers reduced motion).
 function map3dFly(pos, target) {
     const m = map3d;
     m.fly = {
@@ -387,6 +404,7 @@ function map3dFly(pos, target) {
     map3dRequest();
 }
 
+// Toolbar buttons: zoom in, zoom out, reset view, and toggle top-down view.
 function map3dTool(action) {
     const m = map3d;
     if (!m) {
@@ -412,6 +430,7 @@ function map3dTool(action) {
     }
 }
 
+// Finds which building is under the pointer.
 function map3dPick(event) {
     const m = map3d;
     const rect = m.renderer.domElement.getBoundingClientRect();
@@ -425,6 +444,7 @@ function map3dPick(event) {
     return hit ? hit.object.userData.key : "";
 }
 
+// Highlights the building under the pointer.
 function map3dPointerMove(event) {
     if (event.buttons) {
         map3dHover("", null);
@@ -433,6 +453,7 @@ function map3dPointerMove(event) {
     map3dHover(map3dPick(event), event);
 }
 
+// Shows or hides the hover tooltip for a building.
 function map3dHover(key, event) {
     const m = map3d;
     if (!m) {
@@ -456,6 +477,7 @@ function map3dHover(key, event) {
     m.tip.hidden = false;
 }
 
+// Recolours buildings from their status, selection and filter state.
 function map3dPaint() {
     const m = map3d;
     if (!m) {
@@ -496,6 +518,7 @@ function map3dPaint() {
     map3dRequest();
 }
 
+// Selects a building and turns the camera toward it.
 function map3dSelect(key) {
     const m = map3d;
     if (!m || !m.rooms[key]) {
@@ -515,6 +538,7 @@ function map3dSelect(key) {
     map3dFly(target.clone().add(offset), target);
 }
 
+// Dims buildings hidden by the map filters.
 function map3dFilter(hiddenKeys) {
     if (map3d) {
         map3d.hidden = new Set(hiddenKeys);
@@ -522,6 +546,7 @@ function map3dFilter(hiddenKeys) {
     }
 }
 
+// Shuts the 3D view down and frees its memory (called when leaving the map page).
 function map3dDispose() {
     map3dToken += 1;
     const m = map3d;

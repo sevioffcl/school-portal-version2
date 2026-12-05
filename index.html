@@ -1,16 +1,22 @@
 <!DOCTYPE html>
+<!-- index.html: the only page of EduCentral. It holds the welcome/sign-in screens and the portal shell -->
+<!-- (side menu, top bar, main area, mobile tab bar). Each page's content is drawn into <main> by the scripts at the bottom. -->
 <html lang="en">
 <head>
+    <!-- Basic page settings: text encoding, mobile scaling, browser bar colour (changed by the theme), title and icons. -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#f3f4f6">
     <title>EduCentral</title>
     <link rel="icon" href="logo.png">
     <link rel="apple-touch-icon" href="logo.png">
+    <!-- Fonts: Lexend for headings, Source Sans 3 for text. -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- All styles for the app. -->
     <link rel="stylesheet" href="style.css">
+    <!-- Where to load three.js from when the 3D campus map asks for it (campusmap3d.js). -->
     <script type="importmap">
         { "imports": {
             "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
@@ -20,6 +26,7 @@
 </head>
 <body>
 
+    <!-- Icon sprite: each <symbol> is an icon reused elsewhere with <use href="#i-name">. -->
     <svg width="0" height="0" style="position:absolute" aria-hidden="true">
         <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></symbol>
         <symbol id="i-news" viewBox="0 0 24 24"><path d="M3 10v4l11 5V5L3 10Z"/><path d="M14 8a4 4 0 0 1 0 8"/><path d="M6 14.5V19h3v-3.2"/></symbol>
@@ -53,13 +60,16 @@
         <symbol id="i-teacher" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M7 20h10M12 16v4M7 9h6M7 12h4"/></symbol>
     </svg>
 
+    <!-- Light/dark mode button (handled in script.js). -->
     <button type="button" id="theme-toggle" aria-pressed="false" aria-label="Switch to dark mode">
         <svg class="ico ico-dark"><use href="#i-moon"/></svg>
         <svg class="ico ico-light"><use href="#i-sun"/></svg>
         <span class="theme-text">Dark mode</span>
     </button>
 
+    <!-- Welcome screen, shown when nobody is signed in. -->
     <div id="welcome" class="welcome">
+        <!-- Decorative illustration. -->
         <div class="welcome-art" aria-hidden="true">
             <svg viewBox="0 0 600 520" preserveAspectRatio="xMidYMid slice">
                 <rect class="wa-sky" width="600" height="520"/>
@@ -105,6 +115,7 @@
         </div>
 
         <div class="welcome-panel">
+            <!-- Step 1: choose the student or teacher portal. -->
             <section id="role-screen" class="login-container">
                 <div class="brand-row">
                     <img class="crest-logo" src="logo.png" alt="School logo">
@@ -129,6 +140,7 @@
                 </div>
             </section>
 
+            <!-- Step 2: sign in with email and password. -->
             <section id="login-screen" class="login-container" hidden>
                 <div class="brand-row">
                     <img class="crest-logo" src="logo.png" alt="School logo">
@@ -155,11 +167,14 @@
         </div>
     </div>
 
+    <!-- The portal, shown after sign-in. -->
     <div id="portal" hidden>
 
+        <!-- Small screens: menu button and the dimmed background behind the open menu (mobile.js). -->
         <button type="button" id="menu-toggle" aria-label="Open menu" aria-expanded="false">☰</button>
         <div id="menu-overlay"></div>
 
+        <!-- Side menu. Each button opens a page with showPage(); buttons with data-role="teacher" are hidden for students. -->
         <aside>
             <div class="side-brand">
                 <img src="logo.png" alt="School logo" width="44" height="44">
@@ -202,7 +217,9 @@
             <button id="logout-button"><svg class="ico"><use href="#i-logout"/></svg>Log Out</button>
         </aside>
 
+        <!-- Everything right of the side menu. -->
         <div class="portal-body">
+            <!-- Top bar: the current page's title and the signed-in user's name and role. -->
             <header class="topbar">
                 <div class="topbar-title">
                     <span class="crumb">EduCentral</span>
@@ -217,11 +234,13 @@
                 </div>
             </header>
 
+            <!-- Page content is drawn here. -->
             <main id="main-content">
                 <h2>Dashboard</h2>
             </main>
         </div>
 
+        <!-- Bottom tab bar on small screens; More opens the full menu. -->
         <nav class="tabbar" aria-label="Quick">
             <button data-page="dashboard" onclick="showPage('dashboard')"><svg class="ico"><use href="#i-home"/></svg><span>Home</span></button>
             <button data-page="classes" onclick="showPage('classes')"><svg class="ico"><use href="#i-book"/></svg><span>Classes</span></button>
@@ -231,7 +250,9 @@
 
     </div>
 
+    <!-- Supabase library (defines window.supabase). -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+    <!-- App scripts. Order matters: script.js and scheduling.js define shared helpers the others use. -->
     <script src="script.js"></script>
     <script src="scheduling.js"></script>
     <script src="photos.js"></script>

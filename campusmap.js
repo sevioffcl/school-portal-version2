@@ -1,3 +1,8 @@
+// campusmap.js: the interactive campus map. Shows each building area as free, occupied, suspended,
+// closed to students, or not set up, for a chosen date and time. Has a 2D drawing (SVG) and a 3D view
+// (campusmap3d.js), search and filters, and a details panel for the selected area.
+
+// Every area on the map: its key, name, building, and where it is drawn on the 2D map (x, y, width, height).
 const MAP_AREAS = [
     { key: "library", name: "Library", building: "Library", x: 38, y: 148, w: 116, h: 284, size: 30, vertical: true },
     { key: "bonifacio", name: "Bonifacio", building: "North Wing", x: 165, y: 60, w: 90, h: 126, size: 14, vertical: true },
@@ -16,6 +21,7 @@ const MAP_AREAS = [
     { key: "atis", name: "Atis", building: "Southeast Wing", x: 666, y: 388, w: 68, h: 116, size: 12, vertical: true }
 ];
 
+// Text for each room status.
 const MAP_STATUS_TEXT = {
     free: "Free",
     busy: "Occupied",
@@ -24,9 +30,11 @@ const MAP_STATUS_TEXT = {
     missing: "Not set up yet"
 };
 
+// Status and room details per area key, and the area currently selected.
 let mapState = {};
 let selectedArea = "";
 
+// Finds the room record that belongs to a map area by comparing names.
 function areaRoom(area, rooms) {
     const expected = area.key.replace(/[^a-z0-9]/g, "");
 
@@ -36,6 +44,7 @@ function areaRoom(area, rooms) {
     });
 }
 
+// Returns the suspension affecting a room's classes at the chosen time, if any.
 function roomSuspension(room, schedules, suspensions) {
     let found = null;
 
@@ -52,6 +61,7 @@ function roomSuspension(room, schedules, suspensions) {
     return found;
 }
 
+// Default time range: now until one hour from now.
 function mapDefaultTimes() {
     const now = new Date();
     const later = new Date(now.getTime() + 60 * 60 * 1000);
@@ -65,6 +75,7 @@ function mapDefaultTimes() {
     return { start: start, end: end };
 }
 
+// Draws the map page: date/time controls, filters, the 2D/3D map, area chips and the details panel.
 async function renderMap() {
     const content = document.getElementById("main-content");
     const times = mapDefaultTimes();
@@ -171,6 +182,7 @@ async function renderMap() {
     await refreshMap();
 }
 
+// Switches between the 2D and 3D views.
 function mapSetView(view) {
     const wrap = document.getElementById("map-wrap");
     if (!wrap) {
@@ -182,6 +194,7 @@ function mapSetView(view) {
     });
 }
 
+// Stays on 2D and disables the 3D button with a reason (e.g. no WebGL).
 function mapFallback2d(message) {
     mapSetView("2d");
     const button = document.querySelector('[data-map-view="3d"]');
@@ -192,6 +205,7 @@ function mapFallback2d(message) {
     showStatus("map-status", message, false);
 }
 
+// Whether an area matches the search text, building filter and status filter.
 function mapMatches(area) {
     const text = field("map-search").trim().toLowerCase();
     const category = field("map-cat");
@@ -204,6 +218,7 @@ function mapMatches(area) {
         && (!status || (state && state.status === status));
 }
 
+// Dims or hides areas that don't match the filters, in both the 2D and 3D views.
 function mapApplyFilter() {
     if (!document.getElementById("map-search")) {
         return;
@@ -228,6 +243,7 @@ function mapApplyFilter() {
     map3dFilter(hidden);
 }
 
+// "14:30" becomes "2:30 PM".
 function to12h(time24) {
     const [h, m] = time24.split(":").map(Number);
     const period = h >= 12 ? "PM" : "AM";
@@ -235,6 +251,7 @@ function to12h(time24) {
     return hour + ":" + String(m).padStart(2, "0") + " " + period;
 }
 
+// Works out each area's status for the chosen date and time from rooms, schedules, exams and changes, then redraws.
 async function refreshMap() {
     const start = field("map-start");
     const end = field("map-end");
@@ -325,6 +342,10 @@ async function refreshMap() {
     }
 }
 
+// ======================================================================
+// 2D map drawing
+// ======================================================================
+// Short status words drawn on the buildings.
 const MAP_SHORT_STATUS = {
     free: "FREE",
     busy: "OCCUPIED",
@@ -333,6 +354,7 @@ const MAP_SHORT_STATUS = {
     missing: "NOT SET UP"
 };
 
+// Positions of landmark bubbles, wing signs, trees and bushes in the 2D drawing.
 const MAP_LANDMARKS = {
     library: { x: 96, y: 98, r: 33, tip: 146 },
     industrial: { x: 644, y: 12, r: 40, tip: 60 },
@@ -361,6 +383,7 @@ const MAP_TREES = [
 
 const MAP_BUSHES = [];
 
+// A round label bubble with a pointer.
 function mapBubble(text, x, y, r, tip) {
     return `
         <g class="fm-pin">
@@ -371,6 +394,7 @@ function mapBubble(text, x, y, r, tip) {
     `;
 }
 
+// A wing sign.
 function mapSign(sign) {
     const half = sign.w / 2;
     const edge = sign.up ? sign.y - 11 : sign.y + 11;
@@ -384,6 +408,7 @@ function mapSign(sign) {
     `;
 }
 
+// A tree.
 function mapTree(x, y) {
     return `
         <g class="fm-tree">
@@ -393,6 +418,7 @@ function mapTree(x, y) {
     `;
 }
 
+// A decorative balloon.
 function mapBalloon(x, y, scale) {
     return `
         <g transform="translate(${x} ${y}) scale(${scale})">
@@ -407,6 +433,7 @@ function mapBalloon(x, y, scale) {
     `;
 }
 
+// Background scenery: grass, sports field, roads, trees, bushes and wing banners.
 function mapScenery() {
     const trees = MAP_TREES.map(function (spot) { return mapTree(spot[0], spot[1]); }).join("");
     const bushes = MAP_BUSHES.map(function (spot) {
@@ -450,6 +477,7 @@ function mapScenery() {
     `;
 }
 
+// One area drawn as a building, coloured by its status, clickable and keyboard reachable.
 function mapBuilding(area, state) {
     const cx = area.x + area.w / 2;
     const cy = area.y + area.h / 2;
@@ -474,6 +502,7 @@ function mapBuilding(area, state) {
     `;
 }
 
+// Draws the whole 2D map.
 function drawMap() {
     const buildings = MAP_AREAS.map(function (area) {
         return mapBuilding(area, mapState[area.key]);
@@ -499,6 +528,7 @@ function drawMap() {
     map3dPaint();
 }
 
+// Draws the list of area chips under the map.
 function drawChips() {
     document.getElementById("map-chips").innerHTML = MAP_AREAS.map(function (area) {
         const state = mapState[area.key];
@@ -507,6 +537,7 @@ function drawChips() {
     mapApplyFilter();
 }
 
+// Teacher: lists areas that have no room record yet, with buttons to create them.
 function drawAdmin() {
     const box = document.getElementById("map-admin");
 
@@ -530,6 +561,7 @@ function drawAdmin() {
     `;
 }
 
+// Teacher: creates room records for the given map areas.
 async function addMapRooms(keys) {
     const rooms = await getRooms();
 
@@ -555,6 +587,7 @@ async function addMapRooms(keys) {
     await refreshMap();
 }
 
+// Selects an area and shows its details: status, room, and what is scheduled there.
 async function showMapPanel(key) {
     selectedArea = key;
 
@@ -670,6 +703,7 @@ async function showMapPanel(key) {
     panel.innerHTML = html + `</div>`;
 }
 
+// Clicks: select an area, create all missing rooms (#map-seed), or create one (data-map-add).
 document.addEventListener("click", async function (event) {
     const area = event.target.closest("[data-area]");
 
@@ -696,6 +730,7 @@ document.addEventListener("click", async function (event) {
     }
 });
 
+// Enter or Space on a focused area selects it (keyboard access).
 document.addEventListener("keydown", function (event) {
     if (event.key !== "Enter" && event.key !== " ") {
         return;

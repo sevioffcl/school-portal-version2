@@ -1,5 +1,10 @@
+// lostfound.js: Lost and Found. Students report items (with an optional photo) for teachers to review;
+// teachers can post items directly and mark them as returned.
+
+// Signed photo links for the items on screen, by storage path.
 let lfUrls = {};
 
+// Draws the page: the report form and the item list.
 async function renderLostFound() {
     const content = document.getElementById("main-content");
     const teacher = currentRole === "teacher";
@@ -34,6 +39,7 @@ async function renderLostFound() {
     loadLostFound();
 }
 
+// Sends the form, uploading the photo first when there is one.
 async function submitLostFound(event) {
     event.preventDefault();
 
@@ -76,6 +82,7 @@ async function submitLostFound(event) {
     loadLostFound();
 }
 
+// Table cells for one item: kind, item, details, place, date and photo.
 function lostFoundCells(row) {
     return `
         <td><span class="badge">${row.kind}</span></td>
@@ -87,6 +94,7 @@ function lostFoundCells(row) {
     `;
 }
 
+// Loads items and draws them; teachers also see pending submissions with status buttons.
 async function loadLostFound() {
     const teacher = currentRole === "teacher";
 
@@ -162,6 +170,7 @@ async function loadLostFound() {
         buildTable(["Type", "Item", "Details", "Where", "Date", "Photo", "Status", ""], mineRows);
 }
 
+// Change an item's status (data-lf-status) or remove it (data-lf-del).
 document.addEventListener("click", async function (event) {
     const change = event.target.closest("[data-lf-status]");
 

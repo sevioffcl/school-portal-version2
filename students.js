@@ -1,6 +1,12 @@
+// students.js: Student Accounts (teachers). Create many student accounts at once from pasted lines,
+// download their temporary passwords, and edit, reset or remove accounts. Account changes go through
+// the manage-students server function, because creating users needs admin rights the browser must not have.
+
+// Accounts shown in the directory, and the logins made in the last batch (for download).
 let studentList = [];
 let lastCredentials = [];
 
+// Random 10-character temporary password without look-alike characters.
 function makePassword() {
     const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
     const bytes = crypto.getRandomValues(new Uint8Array(10));
@@ -10,6 +16,7 @@ function makePassword() {
     }).join("");
 }
 
+// Calls the manage-students server function and turns its errors into readable messages.
 async function callStudentService(body) {
     const { data, error } = await supabaseClient.functions.invoke("manage-students", { body: body });
 
@@ -31,6 +38,7 @@ async function callStudentService(body) {
     return data;
 }
 
+// Draws the page: the bulk create form and the student directory.
 async function renderStudents() {
     const content = document.getElementById("main-content");
 
@@ -71,6 +79,7 @@ async function renderStudents() {
     loadStudentDirectory();
 }
 
+// Reads pasted lines "name, student ID, section, email" (commas or tabs). Returns the students and any problem lines.
 function parseStudentLines(text) {
     const students = [];
     const problems = [];
@@ -103,6 +112,7 @@ function parseStudentLines(text) {
     return { students: students, problems: problems };
 }
 
+// Creates the pasted accounts and shows their temporary passwords.
 async function createStudents(event) {
     event.preventDefault();
 
@@ -183,6 +193,7 @@ async function createStudents(event) {
     loadStudentDirectory();
 }
 
+// Loads all student accounts (student_directory database function).
 async function loadStudentDirectory() {
     const { data, error } = await supabaseClient.rpc("student_directory");
 
@@ -195,6 +206,7 @@ async function loadStudentDirectory() {
     drawStudentDirectory();
 }
 
+// Draws the directory, filtered by the search box.
 function drawStudentDirectory() {
     const term = field("student-search").toLowerCase();
 
@@ -222,6 +234,7 @@ function drawStudentDirectory() {
         buildTable(["Name", "Student ID", "Section", "Email", ""], rows);
 }
 
+// Downloads the last batch of logins as a CSV file.
 function downloadCredentials() {
     const quote = function (value) {
         return '"' + String(value == null ? "" : value).replace(/"/g, '""') + '"';
@@ -240,6 +253,7 @@ function downloadCredentials() {
     URL.revokeObjectURL(link.href);
 }
 
+// Directory buttons: save changes (data-student-save), reset password (data-student-reset), remove (data-student-remove).
 document.addEventListener("click", async function (event) {
     if (event.target.closest("#student-csv")) {
         downloadCredentials();

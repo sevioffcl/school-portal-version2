@@ -1,3 +1,8 @@
+-- tutoring.sql: database setup for Tutoring Services (tutoring.js). Run once in the Supabase SQL editor;
+-- safe to run again (it uses "if not exists" and drops old policies first).
+-- Students' offers start as 'pending' and only appear to others once a teacher approves them.
+
+-- One row per tutoring offer or session. Tutor name and role are copied in so listings show without extra lookups.
 create table if not exists public.tutoring_listings (
     id uuid primary key default gen_random_uuid(),
     tutor_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
@@ -14,6 +19,7 @@ create table if not exists public.tutoring_listings (
     created_at timestamptz not null default now()
 );
 
+-- True when the signed-in user has the teacher role. Shared by many policies in this project.
 create or replace function public.is_teacher()
 returns boolean
 language sql
@@ -24,6 +30,9 @@ as $$
     select exists (select 1 from public.profiles where id = auth.uid() and role = 'teacher');
 $$;
 
+-- Trigger that protects fields users must not set themselves:
+-- - on insert: tutor, name and role come from the signed-in user; non-teachers always start as 'pending'.
+-- - on update: tutor details and creation time never change; only teachers can change the status.
 create or replace function public.tutoring_guard()
 returns trigger
 language plpgsql
@@ -56,29 +65,35 @@ begin
 end;
 $$;
 
+-- Run the guard before every insert and update.
 drop trigger if exists tutoring_guard on public.tutoring_listings;
 create trigger tutoring_guard
     before insert or update on public.tutoring_listings
     for each row execute function public.tutoring_guard();
 
+-- Row level security: who may read and change listings.
 alter table public.tutoring_listings enable row level security;
 
+-- Read: approved listings, your own listings, or everything for teachers.
 drop policy if exists "tutoring read" on public.tutoring_listings;
 create policy "tutoring read" on public.tutoring_listings
     for select to authenticated
     using (status = 'approved' or tutor_id = auth.uid() or public.is_teacher());
 
+-- Insert: only as yourself.
 drop policy if exists "tutoring insert" on public.tutoring_listings;
 create policy "tutoring insert" on public.tutoring_listings
     for insert to authenticated
     with check (tutor_id = auth.uid());
 
+-- Update: the tutor or a teacher (the guard above still limits which fields change).
 drop policy if exists "tutoring update" on public.tutoring_listings;
 create policy "tutoring update" on public.tutoring_listings
     for update to authenticated
     using (tutor_id = auth.uid() or public.is_teacher())
     with check (tutor_id = auth.uid() or public.is_teacher());
 
+-- Delete: the tutor or a teacher.
 drop policy if exists "tutoring delete" on public.tutoring_listings;
 create policy "tutoring delete" on public.tutoring_listings
     for delete to authenticated

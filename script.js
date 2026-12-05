@@ -1,3 +1,12 @@
+// script.js: the app shell, loaded first by index.html.
+// It owns page switching (showPage), the dashboard, toasts and confirm dialogs, sign-in and sign-out,
+// the Supabase connection, and the light/dark theme. Other page scripts rely on the globals made here:
+// supabaseClient, currentRole, currentUserId, currentProfile and currentPage.
+
+// ======================================================================
+// Page switching
+// ======================================================================
+// Title shown in the browser tab for each page.
 const PAGE_TITLES = {
     dashboard: "Dashboard",
     announcements: "Announcements",
@@ -17,6 +26,7 @@ tutoring: "Tutoring",
     settings: "Settings"
 };
 
+// The function that draws each page. Each one lives in its page's own script file.
 const PAGE_RENDERERS = {
     dashboard: function () { renderDashboard(); },
     announcements: function () { renderAnnouncements(); },
@@ -36,8 +46,10 @@ tutoring: function () { renderTutoring(); },
     settings: function () { renderSettings(); }
 };
 
+// The page on screen now. Page scripts check it so their click handlers only act on their own page.
 let currentPage = "";
 
+// Shows a page: highlights its menu button, sets the tab title, clears the main area and calls its renderer.
 function showPage(page) {
     if (!PAGE_RENDERERS[page]) {
         return;
@@ -68,6 +80,10 @@ function showPage(page) {
     }
 }
 
+// ======================================================================
+// Shared UI helpers
+// ======================================================================
+// Shows a short message at the bottom of the screen. isError styles it as an error; pass false for success.
 function toast(message, isError) {
     const error = isError !== false;
     let region = document.getElementById("toast-region");
@@ -101,6 +117,7 @@ function toast(message, isError) {
     }
 }
 
+// Asks a yes/no question in a dialog and resolves to true or false. The confirm button is named after the action (Delete, Remove...).
 function askConfirm(message) {
     const verb = (message.match(/\b(delete|remove|clear)\b/i) || [])[1];
     const label = verb ? verb[0].toUpperCase() + verb.slice(1).toLowerCase() : "Continue";
@@ -128,6 +145,7 @@ function askConfirm(message) {
     });
 }
 
+// Accessibility: gives inputs that only have a placeholder a proper label, so screen readers can name them.
 function labelFields(root) {
     root.querySelectorAll("input[placeholder], textarea[placeholder]").forEach(function (field) {
         if (field.closest("label") || field.getAttribute("aria-label") || (field.id && document.querySelector('label[for="' + field.id + '"]'))) {
@@ -152,6 +170,10 @@ new MutationObserver(function () {
     labelFields(document.getElementById("main-content"));
 }).observe(document.getElementById("main-content"), { childList: true, subtree: true });
 
+// ======================================================================
+// Dashboard
+// ======================================================================
+// "Good morning", "Good afternoon" or "Good evening" for the current time.
 function greetingWord() {
     const hour = new Date().getHours();
     if (hour < 12) {
@@ -163,10 +185,12 @@ function greetingWord() {
     return "Good evening";
 }
 
+// First word of a full name, for the greeting.
 function firstName(name) {
     return String(name || "").trim().split(/\s+/)[0] || "there";
 }
 
+// Decorative illustration for the top banner of a page.
 function heroArtSvg() {
     return `
     <svg class="hero-art" viewBox="0 0 220 140" aria-hidden="true">
@@ -192,6 +216,7 @@ function heroArtSvg() {
     `;
 }
 
+// Draws the dashboard: greeting, summary tiles, quick links and today's panels.
 function renderDashboard() {
     const content = document.getElementById("main-content");
     const teacher = currentRole === "teacher";
@@ -235,6 +260,7 @@ function renderDashboard() {
         </div>
 
         <div class="quick-row" style="order:3">
+            ${teacher ? "" : `<button type="button" class="quick" id="dash-join" data-goto="classes" hidden><svg class="ico"><use href="#i-key"/></svg>Join a class</button>`}
             <button type="button" class="quick" data-goto="map"><svg class="ico"><use href="#i-map"/></svg>Campus map</button>
             <button type="button" class="quick" data-goto="rooms"><svg class="ico"><use href="#i-door"/></svg>Find a free room</button>
             <button type="button" class="quick" data-goto="tutoring"><svg class="ico"><use href="#i-cap"/></svg>Tutoring</button>
@@ -285,8 +311,21 @@ function renderDashboard() {
     loadUpcomingEvents("dash-events");
     loadDashboardStats();
     renderPlanner();
+
+    if (!teacher) {
+        // Students can be in one class; offer Join only until they have one. The Classes page opens the join form.
+        supabaseClient.from("class_members").select("class_id", { count: "exact", head: true })
+            .eq("student_id", currentUserId)
+            .then(function (result) {
+                const join = document.getElementById("dash-join");
+                if (join && !result.error && !result.count) {
+                    join.hidden = false;
+                }
+            });
+    }
 }
 
+// Counts today's classes, upcoming events and this week's announcements for the dashboard tiles.
 async function loadDashboardStats() {
     const todayIso = new Date().toLocaleDateString("en-CA");
     const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
@@ -308,6 +347,7 @@ async function loadDashboardStats() {
     });
 }
 
+// Any button with data-goto="<page>" opens that page. "dashboard-todo" jumps to the to-do box instead.
 document.addEventListener("click", function (event) {
     const target = event.target.closest("[data-goto]");
 
@@ -329,19 +369,26 @@ document.addEventListener("click", function (event) {
     showPage(page);
 });
 
+// ======================================================================
+// Supabase connection and sign-in
+// ======================================================================
+// Project address and public (publishable) key. These are safe in the browser; row level security protects the data.
 const SUPABASE_URL = "https://ucgfplbnhnjkpdowjagf.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_J9qFoCii3HEl25i-1BJN3Q_sEKZC-qe";
 
+// The shared Supabase client every page script uses.
 const supabaseClient = window.supabase.createClient(
     SUPABASE_URL,
     SUPABASE_ANON_KEY
 );
 
+// Who is signed in. selectedRole is the portal picked on the welcome screen (student or teacher).
 let selectedRole = "";
 let currentRole = "";
 let currentUserId = "";
 let currentProfile = null;
 
+// Welcome screen: remembers the chosen portal and shows the sign-in form.
 function selectRole(role) {
     selectedRole = role;
 
@@ -355,6 +402,7 @@ function selectRole(role) {
     document.getElementById("email").focus();
 }
 
+// Sign-in form: goes back to choosing student or teacher.
 function backToRoles() {
     document.getElementById("login-screen").hidden = true;
     document.getElementById("role-screen").hidden = false;
@@ -365,6 +413,7 @@ function backToRoles() {
     selectedRole = "";
 }
 
+// Shows the signed-in user's name, initials and role in the header.
 function fillUserChip(profile) {
     const name = profile.full_name || "Member";
     const initials = name.trim().split(/\s+/).slice(0, 2).map(function (part) {
@@ -377,6 +426,7 @@ function fillUserChip(profile) {
         profile.role === "teacher" ? "Teacher" : ("Student" + (profile.section ? " · " + profile.section : ""));
 }
 
+// Sign-in: checks the email and password with Supabase, then checks the account's role matches the chosen portal.
 document.getElementById("login-form").addEventListener("submit", async function (event) {
     event.preventDefault();
 
@@ -424,12 +474,16 @@ document.getElementById("login-form").addEventListener("submit", async function 
     }
 
     finish("");
+    enterPortal(data.user.id, profile);
+});
 
+// Opens the portal for a signed-in user: stores who they are, shows teacher-only menu items, opens the dashboard.
+function enterPortal(userId, profile) {
     document.getElementById("welcome").hidden = true;
     document.getElementById("portal").hidden = false;
 
     currentRole = profile.role;
-    currentUserId = data.user.id;
+    currentUserId = userId;
     currentProfile = profile;
 
     document.querySelectorAll('[data-role="teacher"]').forEach(function (button) {
@@ -438,21 +492,10 @@ document.getElementById("login-form").addEventListener("submit", async function 
 
     fillUserChip(profile);
     showPage("dashboard");
-});
-
-function escapeText(value) {
-    const element = document.createElement("span");
-    element.textContent = value || "Member";
-    return element.innerHTML;
 }
 
-document.getElementById("logout-button").addEventListener("click", async function () {
-    try {
-        await supabaseClient.auth.signOut();
-    } catch (error) {
-        console.error(error);
-    }
-
+// Resets everything and shows the welcome screen (used on sign-out).
+function showLogin() {
     currentRole = "";
     currentProfile = null;
     currentUserId = "";
@@ -469,10 +512,65 @@ document.getElementById("logout-button").addEventListener("click", async functio
     document.title = "EduCentral";
 
     document.getElementById("main-content").innerHTML = `<h2>Dashboard</h2>`;
+}
+
+// Supabase keeps the session in localStorage; restore it so a refresh does not log the user out.
+async function restoreSession() {
+    document.getElementById("welcome").hidden = true;
+
+    const { data } = await supabaseClient.auth.getSession();
+    const user = data.session && data.session.user;
+
+    if (user) {
+        const { data: profile } = await supabaseClient
+            .from("profiles")
+            .select("full_name, role, section")
+            .eq("id", user.id)
+            .single();
+
+        if (profile) {
+            enterPortal(user.id, profile);
+            return;
+        }
+    }
+
+    document.getElementById("welcome").hidden = false;
+}
+
+// Fires when the session expires (refresh token rejected) or the user logs out in another tab.
+supabaseClient.auth.onAuthStateChange(function (event) {
+    if (event === "SIGNED_OUT" && currentRole) {
+        showLogin();
+    }
 });
 
+// Wait for the other page scripts (planner.js, classes.js...) that the dashboard needs.
+document.addEventListener("DOMContentLoaded", restoreSession);
+
+// Makes a value safe to place inside HTML (turns < > & into text).
+function escapeText(value) {
+    const element = document.createElement("span");
+    element.textContent = value || "Member";
+    return element.innerHTML;
+}
+
+// Sign-out button.
+document.getElementById("logout-button").addEventListener("click", async function () {
+    try {
+        await supabaseClient.auth.signOut();
+    } catch (error) {
+        console.error(error);
+    }
+
+    showLogin();
+});
+
+// ======================================================================
+// Light and dark theme
+// ======================================================================
 const themeToggle = document.getElementById("theme-toggle");
 
+// Switches between light and dark: sets data-theme on <html>, updates the toggle button and the browser's theme colour.
 function applyTheme(theme) {
     const dark = theme === "dark";
     document.documentElement.setAttribute("data-theme", theme);
@@ -486,6 +584,7 @@ function applyTheme(theme) {
     }
 }
 
+// Start with the saved choice, or the device's setting. localStorage can be blocked, hence the try/catch.
 let savedTheme = null;
 try {
     savedTheme = localStorage.getItem("theme");
@@ -498,6 +597,7 @@ applyTheme(
     (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
 );
 
+// Theme button: flips the theme and remembers the choice.
 themeToggle.addEventListener("click", function () {
     const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
     applyTheme(next);
