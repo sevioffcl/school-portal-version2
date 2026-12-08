@@ -529,9 +529,9 @@ function renderSelectedDay() {
     const school = plannerSchoolEvents.filter(function (e) { return e.event_date === plannerSelectedDate; });
 
     const items = mine.map(function (e) {
-        return `<li class="${e.completed ? "done" : ""}"><span class="dot mine"></span><span>${e.time ? safe(e.time) + " · " : ""}${safe(e.title)}</span></li>`;
+        return `<li class="${e.completed ? "done" : ""}"><span class="dot mine"></span><span>${e.time ? safe(time12(e.time)) + " · " : ""}${safe(e.title)}</span></li>`;
     }).concat(school.map(function (e) {
-        return `<li><span class="dot school"></span><span>${e.start_time ? shortTime(e.start_time) + " · " : ""}${safe(e.title)} <em>${safe(e.kind)}</em></span></li>`;
+        return `<li><span class="dot school"></span><span>${e.start_time ? time12(e.start_time) + " · " : ""}${safe(e.title)} <em>${safe(e.kind)}</em></span></li>`;
     }));
 
     box.innerHTML = `
@@ -674,7 +674,7 @@ function renderActivitiesPanel() {
                     <input type="checkbox" class="task-check" data-act-toggle="${e.id}" ${e.completed ? "checked" : ""} aria-label="Mark &quot;${safeAttr(e.title)}&quot; as done">
                     <div class="task-body">
                         <span class="task-name">${safe(e.title)}</span>
-                        <span class="task-due">${plannerNiceDate(e.date)}${e.time ? " · " + safe(e.time) : ""}${overdue ? " · Overdue" : ""}</span>
+                        <span class="task-due">${plannerNiceDate(e.date)}${e.time ? " · " + safe(time12(e.time)) : ""}${overdue ? " · Overdue" : ""}</span>
                         ${e.description ? `<span class="activity-note">${safe(e.description)}</span>` : ""}
                     </div>
                     <div class="task-actions">

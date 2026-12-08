@@ -224,7 +224,7 @@ async function loadSurveyResults() {
     const results = await Promise.all([
         supabaseClient.rpc("survey_results", { p_role: role }),
         supabaseClient.rpc("survey_overview"),
-        supabaseClient.rpc("survey_comments", { p_role: role })
+        supabaseClient.rpc("survey_response_list", { p_role: role })
     ]);
 
     if (results[0].error) {
@@ -300,12 +300,17 @@ async function loadSurveyResults() {
 
     box.innerHTML = html;
 
-    const comments = results[2].data || [];
+    // Every response, newest first; teachers can remove one (its answers and comment) with "Remove".
+    const responses = results[2].data || [];
 
-    document.getElementById("survey-comments").innerHTML = comments.length === 0 ? "" : `
-        <h3 class="sub" style="font-size:17px">Comments</h3>
-        ${comments.map(function (row) {
-            return `<div class="report-card"><p>${safe(row.comment)}</p><p class="meta">${row.role}, ${row.created_at.slice(0, 10)}</p></div>`;
+    document.getElementById("survey-comments").innerHTML = responses.length === 0 ? "" : `
+        <h3 class="sub" style="font-size:17px">Responses and comments</h3>
+        ${responses.map(function (row) {
+            return `<div class="report-card">
+                <p>${row.comment ? safe(row.comment) : "<em>No comment</em>"}</p>
+                <p class="meta">${safe(row.role)}, ${safe(row.created_at.slice(0, 10))}</p>
+                <button type="button" class="danger" data-survey-del="${safe(String(row.id))}">Remove response</button>
+            </div>`;
         }).join("")}
     `;
 }
@@ -329,9 +334,26 @@ function downloadSurveyCsv() {
     URL.revokeObjectURL(link.href);
 }
 
-// CSV download button.
-document.addEventListener("click", function (event) {
+// CSV download button, and (teachers) removing a whole response.
+document.addEventListener("click", async function (event) {
     if (event.target.closest("#survey-csv")) {
         downloadSurveyCsv();
+        return;
+    }
+
+    const remove = event.target.closest("[data-survey-del]");
+    if (remove && currentRole === "teacher") {
+        if (!await askConfirm("Remove this survey response and its comment? It will no longer count in the results. This cannot be undone.")) {
+            return;
+        }
+        remove.disabled = true;
+        const { error } = await supabaseClient.rpc("survey_delete_response", { p_id: remove.dataset.surveyDel });
+        if (error) {
+            remove.disabled = false;
+            toast("Could not remove the response. Please try again.");
+            return;
+        }
+        toast("Response removed.", false);
+        loadSurveyResults();
     }
 });

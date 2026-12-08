@@ -4,6 +4,7 @@
 
 // Accounts shown in the directory, and the logins made in the last batch (for download).
 let studentList = [];
+let studentPhotos = {};
 let lastCredentials = [];
 
 // Random 10-character temporary password without look-alike characters.
@@ -204,6 +205,11 @@ async function loadStudentDirectory() {
 
     studentList = data;
     drawStudentDirectory();
+    // ID pictures arrive after the table so a slow storage call never hides the directory.
+    studentPhotos = await idPhotoUrls(data.map(function (row) { return row.user_id; }));
+    if (document.getElementById("student-directory")) {
+        drawStudentDirectory();
+    }
 }
 
 // Draws the directory, filtered by the search box.
@@ -217,6 +223,7 @@ function drawStudentDirectory() {
     const rows = shown.map(function (row) {
         return `
             <tr>
+                <td>${studentPhotos[row.user_id] ? `<img class="id-thumb" src="${safe(studentPhotos[row.user_id])}" alt="ID picture of ${safe(row.full_name)}">` : ""}</td>
                 <td>${safe(row.full_name)}</td>
                 <td>${safe(row.student_id)}</td>
                 <td><input type="text" data-section-for="${row.user_id}" value="${safe(row.section)}" style="min-width:110px"></td>
@@ -231,7 +238,7 @@ function drawStudentDirectory() {
     });
 
     document.getElementById("student-directory").innerHTML =
-        buildTable(["Name", "Student ID", "Section", "Email", ""], rows);
+        buildTable(["Photo", "Name", "Student ID", "Section", "Email", ""], rows);
 }
 
 // Downloads the last batch of logins as a CSV file.

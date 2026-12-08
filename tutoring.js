@@ -146,10 +146,10 @@ function drawTutoring() {
 
     list.innerHTML = approved.length
         ? `<div class="tutor-grid">${approved.map(function (row) {
-            const mine = row.tutor_id === currentUserId;
             let actions = "";
 
-            if (mine || teacher) {
+            // Only teachers mark approved listings full or remove them (enforced by RLS too).
+            if (teacher) {
                 actions += `<button class="ghost" data-tutor-full="${row.id}" data-full="${row.is_full}">${row.is_full ? "Mark open" : "Mark full"}</button>`;
                 actions += `<button class="danger" data-tutor-del="${row.id}">Remove</button>`;
             }

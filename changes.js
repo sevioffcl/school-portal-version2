@@ -75,7 +75,7 @@ async function loadTodaySchedule(targetId) {
     const rows = items.map(function (item) {
         const row = item.row;
         const state = item.state;
-        const time = shortTime(state.start) + " to " + shortTime(state.end);
+        const time = time12(state.start) + " to " + time12(state.end);
         const note = state.suspension
             ? `<span class="badge rejected">Suspended</span>${state.suspension.reason ? ` <span class="hint">${safe(state.suspension.reason)}</span>` : ""}`
             : (state.edit ? `<span class="badge new">Changed</span>` : "");
@@ -166,7 +166,7 @@ async function refreshChangeForm() {
     }
 
     options += changeSchedules.map(function (s) {
-        return `<option value="class:${s.id}">${safe(s.subject)} (${safe(s.section)}) ${shortTime(s.start_time)}</option>`;
+        return `<option value="class:${s.id}">${safe(s.subject)} (${safe(s.section)}) ${time12(s.start_time)}</option>`;
     }).join("");
 
     document.getElementById("chg-target").innerHTML = options || `<option value="">No classes on that day</option>`;
@@ -295,7 +295,7 @@ async function loadChangeList(targetId, teacher) {
         if (row.kind === "Room change") {
             detail = "Moved to " + roomLabel(row.rooms);
         } else if (row.kind === "Time change") {
-            detail = "New time " + shortTime(row.new_start) + " to " + shortTime(row.new_end);
+            detail = "New time " + time12(row.new_start) + " to " + time12(row.new_end);
         }
 
         return `

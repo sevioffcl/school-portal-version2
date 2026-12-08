@@ -53,6 +53,7 @@
         <symbol id="i-check" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="m8 9 1.5 1.5L12 8M8 15l1.5 1.5L12 14M14 9.5h2.5M14 15.5h2.5"/></symbol>
         <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></symbol>
         <symbol id="i-logout" viewBox="0 0 24 24"><path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/></symbol>
+        <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
         <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></symbol>
         <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
         <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5Z"/></symbol>
@@ -170,12 +171,11 @@
     <!-- The portal, shown after sign-in. -->
     <div id="portal" hidden>
 
-        <!-- Small screens: menu button and the dimmed background behind the open menu (mobile.js). -->
-        <button type="button" id="menu-toggle" aria-label="Open menu" aria-expanded="false">☰</button>
+        <!-- Dimmed background behind the open menu on small screens (mobile.js). -->
         <div id="menu-overlay"></div>
 
         <!-- Side menu. Each button opens a page with showPage(); buttons with data-role="teacher" are hidden for students. -->
-        <aside>
+        <aside id="side-menu">
             <div class="side-brand">
                 <img src="logo.png" alt="School logo" width="44" height="44">
                 <div>
@@ -221,6 +221,10 @@
         <div class="portal-body">
             <!-- Top bar: the current page's title and the signed-in user's name and role. -->
             <header class="topbar">
+                <!-- Shows or hides the side menu: slides it away on desktop, opens the drawer on phones (mobile.js). -->
+                <button type="button" id="menu-toggle" aria-controls="side-menu" aria-expanded="true" aria-label="Hide menu">
+                    <svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg>
+                </button>
                 <div class="topbar-title">
                     <span class="crumb">EduCentral</span>
                     <strong id="topbar-page">Dashboard</strong>

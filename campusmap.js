@@ -685,7 +685,7 @@ async function showMapPanel(key) {
     const rows = items.map(function (item) {
         const cls = item.suspended ? "strike" : "";
         const badge = item.suspended ? ` <span class="badge rejected">Suspended</span>` : "";
-        return `<tr${item.suspended ? ` class="suspended"` : ""}><td><span class="${cls}">${shortTime(item.start)} to ${shortTime(item.end)}</span></td><td><span class="${cls}">${safe(item.text)}</span>${badge}</td></tr>`;
+        return `<tr${item.suspended ? ` class="suspended"` : ""}><td><span class="${cls}">${time12(item.start)} to ${time12(item.end)}</span></td><td><span class="${cls}">${safe(item.text)}</span>${badge}</td></tr>`;
     });
 
     html += `<h3 class="sub" style="font-size:16px;margin-top:16px">On ${date}</h3>`;

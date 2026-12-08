@@ -80,6 +80,23 @@ async function renderSettings() {
             <p id="name-status" class="status"></p>
         </div>
 
+        ${currentRole === "student" ? `
+        <div class="settings-card">
+            <h3>ID picture</h3>
+            <div class="id-photo">
+                <div class="id-photo-frame" id="id-photo-preview">${ID_PHOTO_PLACEHOLDER}</div>
+                <div class="id-photo-side">
+                    <p class="hint">A clear photo of your school ID. JPG, PNG or WebP, up to 2 MB. Visible to everyone signed in.</p>
+                    <div class="row">
+                        <button type="button" id="id-photo-choose">Upload</button>
+                        <button type="button" class="ghost" id="id-photo-remove" hidden>Remove</button>
+                    </div>
+                    <input type="file" id="id-photo-file" accept="image/jpeg,image/png,image/webp" hidden>
+                    <p id="id-photo-status" class="status" role="status"></p>
+                </div>
+            </div>
+        </div>` : ""}
+
         <div class="settings-card">
             <h3>Password</h3>
             <form id="password-form">
@@ -111,6 +128,15 @@ async function renderSettings() {
     `;
 
     document.getElementById("name-form").addEventListener("submit", saveName);
+
+    if (currentRole === "student") {
+        document.getElementById("id-photo-choose").addEventListener("click", function () {
+            document.getElementById("id-photo-file").click();
+        });
+        document.getElementById("id-photo-file").addEventListener("change", uploadIdPhoto);
+        document.getElementById("id-photo-remove").addEventListener("click", removeIdPhoto);
+        drawIdPhoto();
+    }
     document.getElementById("password-form").addEventListener("submit", savePassword);
 
     document.getElementById("settings-logout").addEventListener("click", function () {
@@ -132,6 +158,80 @@ async function renderSettings() {
     });
 
     markThemeChoices();
+}
+
+const ID_PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const ID_PHOTO_PLACEHOLDER = `<svg class="ico" aria-hidden="true"><use href="#i-student"/></svg><span>No picture yet</span>`;
+
+// Shows the student's ID picture in Settings; the main button reads Upload or Replace.
+async function drawIdPhoto() {
+    const urls = await idPhotoUrls([currentUserId]);
+    const box = document.getElementById("id-photo-preview");
+    if (!box) {
+        return;
+    }
+    const url = urls[currentUserId];
+    box.innerHTML = url ? `<img src="${safe(url)}" alt="Your ID picture">` : ID_PHOTO_PLACEHOLDER;
+    document.getElementById("id-photo-choose").textContent = url ? "Replace" : "Upload";
+    document.getElementById("id-photo-remove").hidden = !url;
+}
+
+// Disables the ID picture buttons while a change is saving.
+function busyIdPhoto(busy) {
+    ["id-photo-choose", "id-photo-remove"].forEach(function (id) {
+        const button = document.getElementById(id);
+        if (button) {
+            button.disabled = busy;
+        }
+    });
+}
+
+// Uploads (or replaces) the student's ID picture after checking its type and size.
+async function uploadIdPhoto() {
+    const input = this;
+    const file = input.files[0];
+    input.value = "";
+    if (!file) {
+        return;
+    }
+    if (!ID_PHOTO_TYPES.includes(file.type)) {
+        showStatus("id-photo-status", "Please choose a JPG, PNG or WebP image.", true);
+        return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+        showStatus("id-photo-status", "That picture is over 2 MB. Please choose a smaller one.", true);
+        return;
+    }
+
+    busyIdPhoto(true);
+    showStatus("id-photo-status", "Uploading...", false);
+    const { error } = await supabaseClient.storage.from(ID_PHOTO_BUCKET)
+        .upload(idPhotoPath(currentUserId), file, { upsert: true, contentType: file.type, cacheControl: "60" });
+    busyIdPhoto(false);
+    if (error) {
+        showStatus("id-photo-status", "Could not upload the picture. Please try again.", true);
+        return;
+    }
+    showStatus("id-photo-status", "ID picture saved.", false);
+    drawIdPhoto();
+    showAvatarPhoto();
+}
+
+// Deletes the student's ID picture after confirming.
+async function removeIdPhoto() {
+    if (!await askConfirm("Remove your ID picture?")) {
+        return;
+    }
+    busyIdPhoto(true);
+    const { data, error } = await supabaseClient.storage.from(ID_PHOTO_BUCKET).remove([idPhotoPath(currentUserId)]);
+    busyIdPhoto(false);
+    if (error || !data || !data.length) {
+        showStatus("id-photo-status", "Could not remove the picture. Please try again.", true);
+        return;
+    }
+    showStatus("id-photo-status", "ID picture removed.", false);
+    fillUserChip(currentProfile);
+    drawIdPhoto();
 }
 
 // Saves a new display name to the user's profile.

@@ -25,6 +25,16 @@ function shortTime(value) {
     return value ? value.slice(0, 5) : "";
 }
 
+// Display form of a time: "13:30" or "13:30:00" -> "1:30 PM". Use shortTime() for comparisons, not this.
+function time12(value) {
+    const hm = shortTime(value);
+    if (!/^\d{1,2}:\d{2}$/.test(hm)) {
+        return hm;
+    }
+    const [h, m] = hm.split(":").map(Number);
+    return (h % 12 || 12) + ":" + String(m).padStart(2, "0") + (h < 12 ? " AM" : " PM");
+}
+
 // True when two time ranges overlap (used to spot room clashes).
 function overlaps(startA, endA, startB, endB) {
     return startA < endB && endA > startB;
@@ -159,7 +169,7 @@ async function addSchedule(event) {
         showStatus(
             "schedule-status",
             "That room is already used by " + clash.subject + " (" + clash.section + ") from " +
-            shortTime(clash.start_time) + " to " + shortTime(clash.end_time) + ".",
+            time12(clash.start_time) + " to " + time12(clash.end_time) + ".",
             true
         );
         return;
@@ -199,7 +209,7 @@ async function loadSchedules() {
         return `
             <tr>
                 <td>${row.day}</td>
-                <td>${shortTime(row.start_time)} to ${shortTime(row.end_time)}</td>
+                <td>${time12(row.start_time)} to ${time12(row.end_time)}</td>
                 <td>${safe(row.subject)}</td>
                 <td>${safe(row.section)}</td>
                 <td>${safe(row.teacher_name)}</td>
@@ -317,7 +327,7 @@ async function loadExams(targetId, teacher) {
         return `
             <tr>
                 <td>${row.exam_date}</td>
-                <td>${shortTime(row.start_time)} to ${shortTime(row.end_time)}</td>
+                <td>${time12(row.start_time)} to ${time12(row.end_time)}</td>
                 <td>${safe(row.subject)}</td>
                 <td>${safe(row.section)}</td>
                 <td>${roomLabel(row.rooms)}</td>

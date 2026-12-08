@@ -43,7 +43,7 @@
     --head: "Lexend", "Source Sans 3", system-ui, sans-serif;
     --sans: "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif;
     --serif: var(--head);
-    --control-h: 40px;
+    --control-h: 42px;
     --ease: cubic-bezier(.2, 0, 0, 1);
     color-scheme: light;
 }
@@ -423,6 +423,36 @@ aside button.active::before {
 aside button.active .ico { color: var(--text); }
 
 #logout-button { margin-top: 16px; }
+
+/* Desktop: the sidebar slides out of view (side-collapsed, set by mobile.js) and the page widens to fill the space.
+   A negative margin keeps the menu's width, so its text never re-wraps while it moves. */
+@media (min-width: 761px) {
+    aside { transition: margin-left .32s var(--ease), visibility 0s; }
+    #portal.side-collapsed aside {
+        margin-left: -248px;
+        visibility: hidden;
+        transition: margin-left .32s var(--ease), visibility 0s .32s;
+    }
+}
+
+/* Menu button at the start of the top bar (all screen sizes). */
+#menu-toggle {
+    display: inline-grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    flex: none;
+    margin-left: -8px;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--text);
+    cursor: pointer;
+    transition: background-color .15s var(--ease), border-color .15s var(--ease);
+}
+#menu-toggle:hover { background: var(--surface-2); border-color: color-mix(in srgb, var(--text) 25%, var(--line)); }
+#menu-toggle:focus-visible { outline: 3px solid var(--accent-bright); outline-offset: 2px; }
 #logout-button:hover { background: color-mix(in srgb, var(--alert) 10%, transparent); color: var(--alert); }
 #logout-button:hover .ico { color: var(--alert); }
 
@@ -442,7 +472,7 @@ aside button.active .ico { color: var(--text); }
     background: var(--surface);
     border-bottom: 1px solid var(--line);
 }
-.topbar-title { display: flex; align-items: center; gap: 8px; line-height: 1.2; min-width: 0; }
+.topbar-title { display: flex; flex: 1; align-items: center; gap: 8px; line-height: 1.2; min-width: 0; }
 .crumb { font-size: 12px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
 .topbar .crumb { font-size: 14px; letter-spacing: 0; text-transform: none; }
 .topbar .crumb::after { content: "/"; margin-left: 8px; color: color-mix(in srgb, var(--muted) 50%, transparent); }
@@ -477,7 +507,7 @@ aside button.active .ico { color: var(--text); }
 /* Main content area */
 /* ================================================================== */
 /* Page area, plus the shared look of forms, inputs, buttons and cards inside it. */
-main { width: 100%; max-width: 1480px; padding: 28px 32px 56px; min-width: 0; }
+main { width: 100%; max-width: 1480px; margin: 0 auto; padding: 28px 32px 56px; min-width: 0; }
 
 main h2 { position: relative; font-size: 26px; font-weight: 600; }
 main h2 + p { margin-top: 6px; max-width: 760px; }
@@ -485,16 +515,16 @@ main p { color: var(--muted); }
 main h3.sub { margin: 28px 0 10px; font-size: 17px; display: flex; align-items: center; gap: 10px; }
 main h3.sub + form.grid-form { margin-top: 0; }
 
-main form { display: flex; gap: 10px; margin: 20px 0 8px; max-width: 520px; flex-wrap: wrap; }
+main form { display: flex; gap: 12px; margin: 20px 0 8px; max-width: 520px; flex-wrap: wrap; }
 
 main form.grid-form {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-    gap: 12px;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 16px 14px;
     max-width: 920px;
     align-items: end;
     margin: 20px 0 8px;
-    padding: 18px;
+    padding: 20px;
     background: var(--surface);
     border: 1px solid var(--line);
     border-radius: var(--radius);
@@ -503,9 +533,10 @@ main form.grid-form {
 main form.grid-form label {
     display: flex;
     flex-direction: column;
-    gap: 5px;
+    gap: 7px;
     font-size: 13px;
     font-weight: 600;
+    line-height: 1.3;
     color: var(--text);
 }
 main form.grid-form label.check { flex-direction: row; align-items: center; gap: 8px; font-size: 14px; color: var(--text); min-height: var(--control-h); }
@@ -523,12 +554,13 @@ main select {
     width: 100%;
     min-width: 0;
     height: var(--control-h);
-    padding: 0 12px;
+    padding: 0 14px;
     border: 1px solid var(--line);
     border-radius: var(--radius-sm);
     background: var(--surface);
     color: var(--text);
     font: 400 15px var(--sans);
+    text-overflow: ellipsis;
     transition: border-color .15s, box-shadow .15s;
 }
 main select {
@@ -542,8 +574,9 @@ main input:disabled { opacity: .7; }
 
 main textarea {
     width: 100%;
-    min-height: 96px;
-    padding: 10px 12px;
+    min-height: 110px;
+    padding: 11px 14px;
+    line-height: 1.5;
     border: 1px solid var(--line);
     border-radius: var(--radius-sm);
     background: var(--surface);
@@ -1096,7 +1129,7 @@ main button#add-button { height: 100%; padding: 0 14px; border-radius: 6px; box-
 
 /* Mobile-only controls are hidden on large screens (shown again in the responsive rules). */
 .tabbar { display: none; }
-#menu-toggle, #menu-overlay { display: none; }
+#menu-overlay { display: none; }
 
 /* ================================================================== */
 /* Campus map */
@@ -1126,6 +1159,15 @@ main button#add-button { height: 100%; padding: 0 14px; border-radius: 6px; box-
     --fm-gate: #f39c33;
     --fm-gate-stripe: #f9d34a;
     --fm-shadow: rgba(20, 50, 30, .28);
+    /* 3D campus map (campusmap3d.js): daylight */
+    --m3d-sky-light: #ffffff;
+    --m3d-sun: #ffffff;
+    --m3d-window: #2c3946;
+    --m3d-window-glow: #000000;
+    --m3d-door: #3a2a24;
+    --m3d-roof-mix: #ffffff;
+    --m3d-label-bg: rgba(255, 255, 255, .92);
+    --m3d-label-ink: #2b1a1d;
 }
 
 :root[data-theme="dark"] {
@@ -1152,6 +1194,15 @@ main button#add-button { height: 100%; padding: 0 14px; border-radius: 6px; box-
     --fm-gate: #d9862a;
     --fm-gate-stripe: #e8c03f;
     --fm-shadow: rgba(0, 0, 0, .45);
+    /* 3D campus map: night, with moonlight and lit windows */
+    --m3d-sky-light: #b4c0d8;
+    --m3d-sun: #e8ecff;
+    --m3d-window: #1c2633;
+    --m3d-window-glow: #ffc861;
+    --m3d-door: #2a1e1a;
+    --m3d-roof-mix: #c9cfdb;
+    --m3d-label-bg: rgba(24, 18, 28, .9);
+    --m3d-label-ink: #f3eef5;
 }
 
 /* Map container and the 2D drawing. */
@@ -1609,7 +1660,11 @@ main .map3d-tools button[aria-pressed="true"] { background: var(--primary); bord
 
 /* Phones: slide-out side menu, bottom tab bar, single-column layouts. */
 @media (max-width: 760px) {
+    :root { --control-h: 44px; }
     #portal { display: block; }
+    body:has(#portal.menu-open) { overflow: hidden; }
+    aside button { min-height: 44px; }
+    #menu-toggle { width: 40px; height: 40px; margin-left: -4px; }
 
     aside {
         position: fixed;
@@ -1650,7 +1705,11 @@ main .map3d-tools button[aria-pressed="true"] { background: var(--primary); bord
     main h2 { font-size: 22px; }
     main h3.sub { font-size: 16px; margin-top: 24px; }
     main * { max-width: 100%; }
-    main form.grid-form { padding: 14px; grid-template-columns: 1fr; }
+    main form.grid-form { padding: 16px; gap: 14px; grid-template-columns: 1fr; }
+    /* 16px text stops phones zooming in when a field is tapped. */
+    main input[type="text"], main input[type="email"], main input[type="password"], main input[type="date"],
+    main input[type="time"], main input[type="number"], main select, main textarea { font-size: 16px; }
+    main button.ghost, main button.danger { min-height: 40px; }
     main form.survey-form { max-width: 100% !important; width: 100% !important; }
     main form.grid-form > button, main form.grid-form textarea { grid-column: 1 / -1; }
 
@@ -2092,7 +2151,6 @@ main .study-form label { min-width: 0; }
 .image-preview { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
 .image-preview:empty { display: none; }
 .image-preview img { max-width: 220px; max-height: 160px; border-radius: var(--radius-sm); border: 1px solid var(--line); object-fit: contain; background: #fff; }
-.ai-count.over { color: var(--alert); font-weight: 600; }
 
 .card-list { display: grid; gap: 14px; margin-top: 16px; }
 .flashcard-item-actions { display: flex; gap: 6px; }
@@ -2600,3 +2658,30 @@ main .cw-ann button.icon-btn { width: 32px; height: 32px; padding: 0; margin: -4
 /* Thin scrollbars inside the main area. */
 main ::-webkit-scrollbar { width: 10px; height: 10px; }
 main ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 10px; border: 2px solid transparent; background-clip: content-box; }
+
+/* Student ID pictures: header avatar, Settings preview, student directory thumbnail */
+.avatar { overflow: hidden; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+.id-photo { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; }
+.id-photo-frame {
+    display: grid;
+    place-items: center;
+    align-content: center;
+    gap: 6px;
+    width: 200px;
+    aspect-ratio: 1.586; /* ID-1 card shape */
+    flex: none;
+    overflow: hidden;
+    border: 1px dashed color-mix(in srgb, var(--text) 22%, var(--line));
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+    color: var(--muted);
+    font-size: 13px;
+}
+.id-photo-frame:has(img) { border-style: solid; background: #fff; }
+.id-photo-frame img { width: 100%; height: 100%; object-fit: cover; }
+.id-photo-frame .ico { width: 28px; height: 28px; }
+.id-photo-side { display: grid; gap: 10px; flex: 1 1 200px; min-width: 0; }
+.id-photo-side .hint, .id-photo-side .status { margin: 0; }
+.id-photo-side .status:empty { display: none; }
+.id-thumb { width: 40px; height: 40px; border-radius: 6px; object-fit: cover; border: 1px solid var(--line); }

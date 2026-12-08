@@ -31,7 +31,7 @@ function eventTime(item) {
     if (!item.start_time) {
         return "All day";
     }
-    return shortTime(item.start_time) + (item.end_time ? " to " + shortTime(item.end_time) : "");
+    return time12(item.start_time) + (item.end_time ? " to " + time12(item.end_time) : "");
 }
 
 // Draws the calendar page: month grid, event list, and the add-event and access forms when allowed.

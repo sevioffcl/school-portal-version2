@@ -86,15 +86,15 @@ create policy "tutoring insert" on public.tutoring_listings
     for insert to authenticated
     with check (tutor_id = auth.uid());
 
--- Update: the tutor or a teacher (the guard above still limits which fields change).
+-- Update: teachers only (approve/reject, mark full).
 drop policy if exists "tutoring update" on public.tutoring_listings;
 create policy "tutoring update" on public.tutoring_listings
     for update to authenticated
-    using (tutor_id = auth.uid() or public.is_teacher())
-    with check (tutor_id = auth.uid() or public.is_teacher());
+    using (public.is_teacher())
+    with check (public.is_teacher());
 
--- Delete: the tutor or a teacher.
+-- Delete: a teacher, or the tutor while their offer is not yet approved (cancel pending / remove rejected).
 drop policy if exists "tutoring delete" on public.tutoring_listings;
 create policy "tutoring delete" on public.tutoring_listings
     for delete to authenticated
-    using (tutor_id = auth.uid() or public.is_teacher());
+    using (public.is_teacher() or (tutor_id = auth.uid() and status <> 'approved'));

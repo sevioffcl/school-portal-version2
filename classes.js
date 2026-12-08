@@ -155,7 +155,7 @@ function taskTypeOptions() {
 
 // The due badge text, with the due time when one is set.
 function taskDueText(task, due) {
-    return due.label + (task.due_date && task.due_time ? " at " + shortTime(String(task.due_time)) : "");
+    return due.label + (task.due_date && task.due_time ? " at " + time12(String(task.due_time)) : "");
 }
 
 // Formats YYYY-MM-DD as a readable date, e.g. "Dec 4, 2026".
@@ -455,10 +455,9 @@ async function renderClasses() {
                         ${teacher ? `
                         <form id="class-create-form" class="grid-form">
                             <input type="text" id="class-name" placeholder="Class name" maxlength="80" required>
-                            <input type="text" id="class-subject" placeholder="Subject" maxlength="80">
                             <button type="submit">Create class</button>
                         </form>
-                        <p class="hint">A class code is made for you. Share it so students can join.</p>
+                        <p class="hint">A class code is made for you. Share it so students can join. Add subjects inside the class or under Your subjects.</p>
                         ` : `
                         <form id="class-join-form" class="grid-form">
                             <input type="text" id="join-code" placeholder="Class code" maxlength="10" autocomplete="off" required>
@@ -499,7 +498,7 @@ async function renderClasses() {
                         <form id="subject-create-form" class="grid-form">
                             <input type="text" id="subject-name" placeholder="Subject name, e.g. Mathematics" aria-label="Subject name" maxlength="80" required>
                             <fieldset class="check-list">
-                                <legend>Classes that take this subject</legend>
+                                <legend>Classes that take this subject (optional)</legend>
                                 <div id="subject-class-picks"></div>
                             </fieldset>
                             <button type="submit">Create subject</button>
@@ -635,7 +634,7 @@ function scheduleStatus(row, nowMinutes) {
 // Time, section, room and teacher lines for one schedule entry.
 function scheduleDetails(row, dayLabel) {
     return `
-        <p>${dayLabel ? safe(dayLabel) + " · " : ""}${shortTime(row.start_time)} to ${shortTime(row.end_time)}</p>
+        <p>${dayLabel ? safe(dayLabel) + " · " : ""}${time12(row.start_time)} to ${time12(row.end_time)}</p>
         <p class="hint">${row.section ? safe(row.section) + " · " : ""}${roomLabel(row.rooms)}${row.teacher_name ? " · " + safe(row.teacher_name) : ""}</p>
     `;
 }
@@ -771,7 +770,6 @@ async function createClass(event) {
     for (let attempt = 0; attempt < 4; attempt++) {
         const { error } = await supabaseClient.from("classes").insert({
             name: name,
-            subject: field("class-subject"),
             code: makeCode(),
             owner_id: currentUserId
         });
@@ -988,11 +986,6 @@ async function createSubject(event) {
         showStatus("subject-status", "Please enter a subject name.", true);
         return;
     }
-    if (!classIds.length) {
-        showStatus("subject-status", "Choose at least one class for this subject.", true);
-        return;
-    }
-
     const button = event.target.querySelector('button[type="submit"]');
     setBusy(button, true, "Creating...");
     const result = await insertSubject(name, classIds);
@@ -1082,7 +1075,7 @@ function classCard(item, index) {
             </div>
             <div class="class-card-body">
                 <h4>${safe(item.name)}</h4>
-                <p>${item.subject ? safe(item.subject) : "No subject set"}</p>
+                <p>${item.subject ? safe(item.subject) : (teacher ? "Add subjects inside the class" : "")}</p>
             </div>
             <div class="class-card-foot">
                 ${teacher
@@ -2223,7 +2216,10 @@ function drawAssignments() {
                     ${access.teacher && classDoneCounts && classStudentCount ? `<span class="badge in-review">${Math.min(classDoneCounts[task.id] || 0, classStudentCount)} of ${classPlural(classStudentCount, "student")} done</span>` : ""}
                     ${!access.teacher && classDone ? `
                     <div class="ctask-actions">
-                        <button type="button" class="${classDone.has(task.id) ? "" : "ghost"}" data-task-done="${safeAttr(task.id)}" aria-pressed="${classDone.has(task.id)}">${classIcon("check")}${classDone.has(task.id) ? "Done" : "Mark as done"}</button>
+                        ${classDone.has(task.id)
+                            ? `<span class="badge approved">${classIcon("check")}Submitted</span>
+                        <button type="button" class="ghost" data-task-done="${safeAttr(task.id)}">Unsubmit</button>`
+                            : `<button type="button" data-task-done="${safeAttr(task.id)}">${classIcon("check")}Mark as done</button>`}
                     </div>` : ""}
                     ${access.teacher ? `
                     <div class="ctask-actions">
@@ -3773,11 +3769,14 @@ document.addEventListener("click", async function (event) {
         return;
     }
 
-    // Student: mark a task done, or undo it.
+    // Student: mark a task done, or unsubmit it.
     const taskDone = target.closest("[data-task-done]");
     if (taskDone) {
         const id = taskDone.dataset.taskDone;
         const wasDone = classDone.has(id);
+        if (wasDone && !await askConfirm("Unsubmit this task? It will show as not done until you mark it again.")) {
+            return;
+        }
         taskDone.disabled = true;
         // .select() so a change blocked by RLS (zero rows, no error) is reported as a failure.
         const { data, error } = wasDone

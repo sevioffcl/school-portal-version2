@@ -413,6 +413,37 @@ function backToRoles() {
     selectedRole = "";
 }
 
+// Student ID pictures live at id-photos/<user id>/id (private bucket; any signed-in user may view).
+const ID_PHOTO_BUCKET = "id-photos";
+function idPhotoPath(userId) {
+    return userId + "/id";
+}
+
+// One-hour links to the ID pictures of these users, keyed by user id. Users without a picture are left out.
+async function idPhotoUrls(userIds) {
+    if (!userIds.length) {
+        return {};
+    }
+    const { data } = await supabaseClient.storage.from(ID_PHOTO_BUCKET).createSignedUrls(userIds.map(idPhotoPath), 3600);
+    const urls = {};
+    (data || []).forEach(function (item) {
+        if (item.signedUrl && !item.error && item.path) {
+            urls[item.path.split("/")[0]] = item.signedUrl;
+        }
+    });
+    return urls;
+}
+
+// Puts the user's ID picture in the header avatar, or keeps the initials when there is none.
+async function showAvatarPhoto() {
+    const userId = currentUserId;
+    const urls = await idPhotoUrls([userId]);
+    const avatar = document.getElementById("user-avatar");
+    if (urls[userId] && userId === currentUserId) {
+        avatar.innerHTML = `<img src="${safe(urls[userId])}" alt="">`;
+    }
+}
+
 // Shows the signed-in user's name, initials and role in the header.
 function fillUserChip(profile) {
     const name = profile.full_name || "Member";
@@ -421,6 +452,7 @@ function fillUserChip(profile) {
     }).join("") || "?";
 
     document.getElementById("user-avatar").textContent = initials;
+    showAvatarPhoto();
     document.getElementById("user-name").textContent = name;
     document.getElementById("user-role").textContent =
         profile.role === "teacher" ? "Teacher" : ("Student" + (profile.section ? " · " + profile.section : ""));
@@ -462,13 +494,13 @@ document.getElementById("login-form").addEventListener("submit", async function 
         .single();
 
     if (profileError || !profile) {
-        await supabaseClient.auth.signOut();
+        await supabaseClient.auth.signOut({ scope: "local" });
         finish("Your school profile could not be found. Please contact your administrator.");
         return;
     }
 
     if (profile.role !== selectedRole) {
-        await supabaseClient.auth.signOut();
+        await supabaseClient.auth.signOut({ scope: "local" });
         finish("This account does not belong to the selected portal.");
         return;
     }
@@ -557,7 +589,9 @@ function escapeText(value) {
 // Sign-out button.
 document.getElementById("logout-button").addEventListener("click", async function () {
     try {
-        await supabaseClient.auth.signOut();
+        // "local": the default (global) revokes this account's sessions in every tab and browser,
+        // which then fail on reload with "Invalid Refresh Token".
+        await supabaseClient.auth.signOut({ scope: "local" });
     } catch (error) {
         console.error(error);
     }
